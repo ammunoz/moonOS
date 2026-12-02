@@ -197,6 +197,16 @@ modules:
       - grep -q '^source /etc/zsh/moonos.zsh$' /etc/zshrc || printf '\nsource /etc/zsh/moonos.zsh\n' >> /etc/zshrc
       # zsh is the login shell for new accounts
       - sed -i 's|^SHELL=.*|SHELL=/bin/zsh|' /etc/default/useradd
+      # the sed edits above do nothing when a package update changes the
+      # files they target, so check they took and fail the build otherwise
+      - grep -q '^command = "/usr/bin/noctalia-greeter-session"' /etc/greetd/config.toml
+      - grep -q '^user = "greeter"' /etc/greetd/config.toml
+      - grep -q '^SHELL=/bin/zsh' /etc/default/useradd
+      # greetd starts this, and moonos-greeter-setup.service only runs when
+      # the second one exists, so a renamed binary would otherwise only
+      # show up at boot
+      - test -x /usr/bin/noctalia-greeter-session
+      - test -x /usr/bin/noctalia-greeter-apply-appearance
       # the Terra starship package ships no shell completions
       - mkdir -p /usr/share/zsh/site-functions && starship completions zsh > /usr/share/zsh/site-functions/_starship
 
