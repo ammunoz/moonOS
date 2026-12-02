@@ -111,7 +111,7 @@ something to provide the virtual `openrazer-kmod`. Two packages provide it:
   compiles the module on the spot and refuses to run as root
 
 Until the bundle is installed, dnf can only see the second one, pulls it in,
-and the transaction dies with:
+and the transaction dies with (output from a Fedora 44 build):
 
 ```
 Building /usr/src/akmods/openrazer-kmod-3.12.4-2.fc44.src.rpm for kernel 7.2.11-200.fc44.x86_64
@@ -130,9 +130,11 @@ being published without its modules:
 **Before the build** — [`scripts/check-akmods-kernel.py`](../scripts/check-akmods-kernel.py)
 reads the `ostree.linux` label of the base image and of Universal Blue's
 bundle and compares the two. When they differ the build stops rather than
-publishing an image whose kernel modules cannot be installed. The bundle is
-rebuilt daily, so the next run picks the new one up. The check can be run by
-hand at any time:
+publishing an image whose kernel modules cannot be installed. Its message
+says which side is newer: a newer bundle points at a base image tag that has
+stopped being rebuilt, a newer base image means Universal Blue has not
+rebuilt the bundle yet, which usually takes a day or so after a new kernel
+or Fedora release. The check can be run by hand at any time:
 
 ```bash
 python3 scripts/check-akmods-kernel.py

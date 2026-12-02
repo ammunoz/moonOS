@@ -39,8 +39,8 @@ The private key is never committed — `.gitignore` excludes `cosign.key` and
 ## Published tags
 
 The CLI derives the tags from the event that triggered the build. Where
-`<fedora>` is the Fedora version of the base image the build used (currently
-`44`), `<timestamp>` is the build date as `YYYYMMDD` and `<short-sha>` is the
+`<fedora>` is the Fedora version of the base image the build used,
+`<timestamp>` is the build date as `YYYYMMDD` and `<short-sha>` is the
 first seven characters of the commit:
 
 | Trigger | Tags |

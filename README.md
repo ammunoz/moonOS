@@ -11,7 +11,7 @@ The image is published to `ghcr.io/ammunoz/moonos`.
 
 | | |
 |---|---|
-| Base | `ghcr.io/blue-build/base-images/fedora-base` (Fedora **44**) |
+| Base | `ghcr.io/blue-build/base-images/fedora-base` (tracks the current Fedora release) |
 | Shell | `noctalia` — Noctalia desktop shell |
 | Compositor | `umbriel-nightly` — Umbriel Wayland compositor |
 | Login | `greetd` + `noctalia-greeter` |
@@ -178,13 +178,17 @@ systemctl reboot
 ```
 
 The `latest` tag automatically points at the most recent build from the
-default branch. That build will still always use the Fedora version specified
-in `recipe.yml`, so you won't get accidentally updated to the next major
-version.
+default branch. moonOS builds on the current Fedora release, so when Fedora
+ships a new release, `latest` moves to it with no action on your part.
 
-Those builds are also published under their Fedora version (`:44` for the
-current one), so you can pin to that instead of `latest` if you want to stay on
-a specific release.
+To hold off on a new release for a while, rebase to the tag named after
+the one you are on (for example `:45`). That tag stops receiving updates
+once moonOS moves to the next release, so treat it as a short-term hold and
+rebase back to `latest` when you are ready. Builds from the default branch
+are also published as `<timestamp>-<fedora>` and `<short-sha>-<fedora>`, so
+you can rebase to an exact earlier build, and
+`rpm-ostree rollback` returns to the deployment you booted before an update.
+The full tag list is in [documents/building.md](documents/building.md#published-tags).
 
 ### 2. Install from an ISO
 
@@ -270,9 +274,10 @@ the machine is an Intel one, `wpa_supplicant` otherwise. Both are installed.
   running kernel.
 - **The kernel modules need a matching kernel.** They are prebuilt for one
   kernel at a time, so they are tied to the base image's kernel. A rebase
-  brings the matching modules with it, but a kernel that moved on before
-  Universal Blue rebuilt the bundle leaves the image without them until the
-  next build, which is at most a day away.
+  brings the matching modules with it. When the base image and Universal
+  Blue's bundle are on different kernels — for a day or so after a new
+  kernel or Fedora release — the build refuses to publish, so the last good
+  image stays current until Universal Blue rebuilds the bundle.
 - **Umbriel is nightly-only.** Expect compositor behaviour to change between
   builds.
 

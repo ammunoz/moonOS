@@ -12,10 +12,11 @@ are caught before a build starts.
   `system` scope (for every user) and `user` scope (for each user, on their
   first login). Every ID is checked against Flathub when the build runs.
 - **Files and scripts**: see [`files/README.md`](../files/README.md).
-- **Base image**: `image-version` accepts `latest` or a Fedora major version
-  (e.g. `44`). Pinning a major version freezes your base, but note that the
-  pinned tag is removed from the base image when that release ages out, so
-  a stale pin will eventually break the build.
+- **Base image**: the recipe uses `image-version: latest`, which follows
+  the current Fedora release. `image-version` also accepts a Fedora major
+  version (e.g. `45`), but a pinned version tag stops being rebuilt once
+  BlueBuild moves on to the next release; the base then falls behind
+  Universal Blue's kernel modules and the kernel-match check fails.
 
 Where the packages in those lists come from is covered in
 [image-composition.md](image-composition.md).

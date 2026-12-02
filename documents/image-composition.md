@@ -8,7 +8,7 @@ image and where those packages come from.
 
 | Repository | Used for |
 |---|---|
-| Fedora 44 | everything not listed below |
+| Fedora (current release) | everything not listed below |
 | [Terra](https://wiki.fyralabs.com/Terra) | `umbriel-nightly`, `noctalia-greeter`, `xdg-desktop-portal-umbriel-nightly`, `starship`, `zsh-autocomplete` |
 | [Tailscale](https://pkgs.tailscale.com/stable/fedora/) | `tailscale`, which runs a few releases ahead of Fedora's |
 | [COPR: lihaohong/yazi](https://copr.fedorainfracloud.org/coprs/lihaohong/yazi) | `yazi` and `resvg`, which Fedora does not package |
