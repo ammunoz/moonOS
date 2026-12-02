@@ -21,8 +21,8 @@ jobs:
   lint:
     name: Validate Recipe
     runs-on: ubuntu-latest
-    # the daily build does not need to re-validate the recipe
-    if: github.event_name != 'schedule'
+    # the daily build validates too: with image-version: latest it is the
+    # build that first meets a new Fedora release
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,9 +72,11 @@ jobs:
           persist-credentials: false
 
       # the kernel modules moonOS ships are prebuilt for one exact kernel.
-      # If the base image has moved on, Universal Blue has not rebuilt the
-      # bundle yet and the modules cannot be installed, so stop here rather
-      # than publish an image that is missing them.
+      # When the base image and Universal Blue's bundle are on different
+      # kernels the modules cannot be installed, so stop here rather than
+      # publish an image that is missing them. A mismatch is expected for a
+      # day or so after a new Fedora release or kernel, until Universal Blue
+      # rebuilds the bundle.
       - name: Check the kernel matches the akmods bundle
         run: python3 scripts/check-akmods-kernel.py
 
