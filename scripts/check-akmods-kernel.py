@@ -3,8 +3,11 @@
 
 BlueBuild derives Universal Blue's kernel-module bundle from the Fedora
 version of the base image, and that bundle only contains modules built for
-one exact kernel. If the base image has moved on to a newer kernel than the
-bundle was built for, the modules cannot be installed.
+one exact kernel. If the base image and the bundle are on different kernels,
+the modules cannot be installed. That happens in either direction: the
+base image can move to a new kernel before Universal Blue has rebuilt the
+bundle, or the base image tag can fall behind (a frozen tag) while the
+bundle moves on.
 
 This check runs before the image build so that a mismatch stops the build
 instead of producing an image that is missing its kernel modules.
@@ -14,6 +17,7 @@ Exits 0 when the kernels match, 1 otherwise.
 
 import json
 import pathlib
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -75,8 +79,8 @@ def token_for(registry, repo):
     return payload.get("token") or payload.get("access_token")
 
 
-def image_labels(ref):
-    """Return the labels of an image, without downloading any layers."""
+def image_config(ref):
+    """Return (labels, created) of an image, without downloading any layers."""
     registry, repo, tag = split_ref(ref)
     try:
         token = token_for(registry, repo)
@@ -97,12 +101,31 @@ def image_labels(ref):
             )
 
         config = json.loads(fetch(f"{base}/blobs/{manifest['config']['digest']}", token))
-    except urllib.error.URLError as error:
+    except (urllib.error.URLError, TimeoutError) as error:
         raise RuntimeError(f"could not read {ref}: {error}") from error
     except (KeyError, ValueError) as error:
         raise RuntimeError(f"unexpected registry response for {ref}: {error}") from error
 
-    return (config.get("config") or {}).get("Labels") or {}
+    labels = (config.get("config") or {}).get("Labels") or {}
+    return labels, config.get("created") or "unknown"
+
+
+def image_exists(ref):
+    """Whether a tag exists: True, False, or None when the registry could not tell."""
+    try:
+        image_config(ref)
+    except RuntimeError as error:
+        cause = error.__cause__
+        if isinstance(cause, urllib.error.HTTPError) and cause.code == 404:
+            return False
+        return None
+    return True
+
+
+def kernel_key(kernel):
+    """Numeric parts of a kernel release, for ordering: 7.3.6-200.fc44 -> (7, 3, 6, 200, 44)."""
+    release = kernel.removesuffix(".x86_64")
+    return tuple(int(part) for part in re.findall(r"\d+", release))
 
 
 def recipe_value(path, key):
@@ -140,7 +163,7 @@ def main():
     print(f"base image: {base_ref}")
 
     try:
-        base_labels = image_labels(base_ref)
+        base_labels, base_created = image_config(base_ref)
     except RuntimeError as error:
         fail(str(error))
 
@@ -154,11 +177,12 @@ def main():
             f"{VERSION_LABEL} label"
         )
 
-    bundle_ref = f"{AKMODS_REPOSITORY}:{akmods_base(RECIPE)}-{major}"
+    flavour = akmods_base(RECIPE)
+    bundle_ref = f"{AKMODS_REPOSITORY}:{flavour}-{major}"
     print(f"akmods bundle: {bundle_ref}")
 
     try:
-        bundle_labels = image_labels(bundle_ref)
+        bundle_labels, bundle_created = image_config(bundle_ref)
     except RuntimeError as error:
         fail(str(error))
 
@@ -166,14 +190,41 @@ def main():
     if not bundle_kernel:
         fail(f"{bundle_ref} does not carry a {KERNEL_LABEL} label")
 
-    print(f"image kernel:   {image_kernel}")
-    print(f"bundle kernel:  {bundle_kernel}")
+    print(f"image kernel:   {image_kernel}  (base image built {base_created})")
+    print(f"bundle kernel:  {bundle_kernel}  (bundle built {bundle_created})")
 
     if image_kernel != bundle_kernel:
+        if kernel_key(bundle_kernel) == kernel_key(image_kernel):
+            reason = (
+                f"{image_kernel} and {bundle_kernel} cannot be ordered by\n"
+                "       their version numbers."
+            )
+        elif kernel_key(bundle_kernel) > kernel_key(image_kernel):
+            reason = (
+                "The bundle is on a newer kernel than the base image. The base\n"
+                f"       image tag '{image_version}' may be frozen or behind: check that\n"
+                "       image-version in the recipe is a rolling tag such as latest."
+            )
+        else:
+            reason = (
+                "The base image is on a newer kernel than the bundle. Universal\n"
+                "       Blue has not rebuilt the bundle for it yet; a later run should\n"
+                "       pass once they have."
+            )
+        kernel_tag = image_kernel.removesuffix(".x86_64")
+        exact_ref = f"{AKMODS_REPOSITORY}:{flavour}-{major}-{kernel_tag}"
+        exact = {
+            True: "exists",
+            False: "does not exist",
+            None: "could not be checked (registry error)",
+        }[image_exists(exact_ref)]
         print(
-            "error: the base image kernel and the akmods bundle kernel differ.\n"
-            "       Universal Blue has not rebuilt the bundle for this kernel yet,\n"
-            "       so the kernel modules cannot be installed. Refusing to build.",
+            "error: the base image kernel and the akmods bundle kernel differ, so\n"
+            "       the kernel modules cannot be installed. Refusing to build.\n"
+            f"       {reason}\n"
+            f"       A bundle for exactly this kernel ({exact_ref}) {exact},\n"
+            f"       but BlueBuild always stages the moving {bundle_ref} tag,\n"
+            "       so the recipe cannot select it.",
             file=sys.stderr,
         )
         sys.exit(1)
