@@ -15,10 +15,9 @@ image and where those packages come from.
 | [Universal Blue](https://github.com/ublue-os/akmods) | the prebuilt kernel modules |
 | Flathub | the system and user Flatpaks |
 
-Terra is added by the `dnf` module from `files/dnf/terra-44.repo`. Its file
-name carries the Fedora release, so the recipe refers to it as
-`terra-%OS_VERSION%.repo` — bumping `image-version` in the recipe means
-renaming that file too, and the build fails loudly until you do.
+Terra is added by the `dnf` module from `files/dnf/terra.repo`. Its URLs
+carry `$releasever`, so the file follows the Fedora release of the base
+image and needs no renaming when that release changes.
 
 The Noctalia shell itself is in Fedora as well, and Fedora's build is the
 newer one (`5.3.0` against Terra's `5.0.0~beta.9`), so that is the one dnf

@@ -6,9 +6,11 @@ name: moonos
 description: moonOS - Noctalia Shell on the Umbriel compositor, a custom Fedora Atomic desktop.
 
 # the base image to build on top of (FROM) and the version tag to use.
-# Fedora 44 is the current GA release; 45 is still frozen upstream.
+# "latest" tracks BlueBuild's build of the current Fedora release. The
+# Fedora version, the akmods bundle (main-<version>) and %OS_VERSION% are all
+# read from the base image, so nothing in this repository names a release.
 base-image: ghcr.io/blue-build/base-images/fedora-base
-image-version: 44
+image-version: latest
 
 # module configuration, executed in order
 modules:
@@ -50,9 +52,9 @@ modules:
         add:
           # Terra ships the Umbriel compositor and the Noctalia greeter. The
           # Noctalia shell itself is in Fedora too, and Fedora's build is the
-          # newer one, so that is the one dnf picks. The file name carries the
-          # Fedora release, so %OS_VERSION% has to match image-version.
-          - terra-%OS_VERSION%.repo
+          # newer one, so that is the one dnf picks. The repository URLs
+          # follow $releasever, so the file works for every Fedora release.
+          - terra.repo
           # Tailscale's own repository. It carries newer releases than
           # Fedora does, and skips itself when it cannot be reached.
           - tailscale.repo

@@ -6,7 +6,7 @@ Drop-in directories that BlueBuild modules read at build time.
 files/
 ├── dnf/
 │   ├── tailscale.repo            Tailscale's repository
-│   ├── terra-44.repo             the Terra repository definition
+│   ├── terra.repo                the Terra repository definition
 │   └── yazi.repo                 the COPR the yazi file manager comes from
 ├── system/                       copied into the image root
 │   ├── etc/
@@ -139,7 +139,7 @@ modules:
     repos:
       files:
         add:
-          - terra-%OS_VERSION%.repo
+          - terra.repo
           - tailscale.repo
           - yazi.repo
       keys:
@@ -149,9 +149,14 @@ modules:
 ```
 
 The `dnf` module substitutes `%OS_VERSION%` with the `VERSION_ID` field of
-`/usr/lib/os-release` before looking the file up, so the file name has to
-carry the Fedora release. The module removes any repository it added once
+`/usr/lib/os-release`, which is how the Terra key URL follows the Fedora
+release of the base image. The module removes any repository it added once
 the packages are installed.
+
+`terra.repo` carries `$releasever` in its URLs, so it follows the Fedora
+release of the base image without the file having to be renamed. It has no
+`skip_if_unavailable`: the compositor and the greeter only come from Terra,
+so an unreachable Terra has to stop the build.
 
 `tailscale.repo` is a copy of Tailscale's own repository file with
 `skip_if_unavailable=True` added, so that Tailscale's servers being

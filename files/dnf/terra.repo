@@ -1,0 +1,15 @@
+# Terra — the repository that carries the Noctalia shell, the Umbriel
+# compositor and the Noctalia greeter for Fedora.
+#
+# The URLs follow $releasever, the same way yazi.repo does, so the file
+# works for whichever Fedora release the base image is on and never needs
+# renaming. It has no skip_if_unavailable: the compositor and the greeter
+# only come from here, so an unreachable Terra has to stop the build.
+[terra]
+name=Terra $releasever
+baseurl=https://repos.fyralabs.com/terra$releasever/
+gpgkey=https://repos.fyralabs.com/terra$releasever/key.asc
+enabled=1
+gpgcheck=1
+repo_gpgcheck=0
+metadata_expire=6h
