@@ -261,6 +261,17 @@ file from this repository:
 cosign verify --key cosign.pub ghcr.io/ammunoz/moonos:latest
 ```
 
+Only builds of `main` are signed; `pr-*` images are not. Each signed image
+also carries a CycloneDX software bill of materials, attested with the same
+key:
+
+```bash
+cosign verify-attestation --key cosign.pub --type cyclonedx ghcr.io/ammunoz/moonos:latest
+```
+
+The package changes of each build against the previous one are in the
+build's job summary on GitHub Actions (artifact `package-diff`).
+
 ## Passwords and the keyring
 
 The shell stores the encryption key for its clipboard history and calendar
