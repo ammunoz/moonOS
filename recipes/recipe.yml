@@ -255,7 +255,7 @@ modules:
       - test -r /usr/share/fzf/shell/key-bindings.zsh
       # zsh-autocomplete without its z-async helper prints errors on every
       # completion; /etc/zsh/moonos.zsh then skips it. Say so in the log.
-      - test -r /usr/share/zsh-autocomplete/z-async/z-async || ! grep -qs '~autocomplete/z-async' /usr/share/zsh-autocomplete/Functions/Init/.autocomplete__async || echo "WARNING: zsh-autocomplete has no z-async helper; type-ahead completion is off in this build"
+      - test -r /usr/share/zsh-autocomplete/z-async/z-async || ! grep -qs '~autocomplete/z-async' /usr/share/zsh-autocomplete/Functions/Init/.autocomplete__async || echo "WARNING - zsh-autocomplete has no z-async helper, type-ahead completion is off in this build"
       # the Terra starship package ships no shell completions
       - mkdir -p /usr/share/zsh/site-functions && starship completions zsh > /usr/share/zsh/site-functions/_starship
 
