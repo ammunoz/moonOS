@@ -212,6 +212,8 @@ modules:
       - chmod 0755 /usr/libexec/moonos/select-wifi-backend
       # the MOK enrolment helper is run by systemd as root
       - chmod 0755 /usr/libexec/moonos/enroll-akmods-key
+      # the staged-update notification runs in every user session
+      - chmod 0755 /usr/libexec/moonos/update-notify
       # the desktop database has to know about the entries the files module
       # dropped in, or xdg-mime does not see them
       - update-desktop-database /usr/share/applications
@@ -250,6 +252,10 @@ modules:
         - power-profiles-daemon.service
         # refreshes the firmware metadata, so fwupd can offer updates
         - fwupd-refresh.timer
+    user:
+      enabled:
+        # tells the user when an update is staged and a reboot applies it
+        - moonos-update-notify.timer
 
   # Fonts. The base image already ships the default font set, these two are
   # for the shell: JetBrains Mono is a Nerd Font and carries the symbol

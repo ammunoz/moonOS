@@ -298,6 +298,28 @@ the machine is an Intel one, `wpa_supplicant` otherwise. Both are installed.
   Blue's bundle are on different kernels — for a day or so after a new
   kernel or Fedora release — the build refuses to publish, so the last good
   image stays current until Universal Blue rebuilds the bundle.
+- **Updates apply on the next reboot.** A new image is downloaded and
+  staged in the background; a notification says when one is ready.
+  Rebooting switches to it, and `rpm-ostree rollback` goes back.
+- **Bitwarden and LibreWolf cannot talk to each other.** The browser
+  extension works on its own, but its link to the Bitwarden desktop app
+  (unlock with the desktop app) does not work between two Flatpaks.
+- **Steam Input and Xbox controllers.** The `xpadneo` driver already
+  handles Xbox controllers. If one misbehaves in Steam, untick *Xbox
+  controller support* in Steam's controller settings.
+- **X11 apps (Steam, Zoom) look soft on scaled displays**; Umbriel's
+  `xwayland_native_resolution` setting trades that for small UI. Push-to-talk
+  in X11 apps only works while the app has focus.
+- **Apps from bundles register their own file types and links.**
+  `/etc/xdg/mimeapps.list` only names apps every account has.
+- **Disk encryption is off unless you ask for it.** Tick *Encrypt my data*
+  in the installer's disk setup.
+- **Flatpak permissions.** Several bundle apps get full access to the home
+  folder. Flatseal, installed for everyone, shows and changes what each
+  app may reach.
+- **SSH is off, and key-only.** sshd is installed but disabled. If you
+  enable it, `/etc/ssh/sshd_config.d/50-moonos.conf` refuses passwords and
+  root logins.
 - **Umbriel is nightly-only.** Expect compositor behaviour to change between
   builds.
 

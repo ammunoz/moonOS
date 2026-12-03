@@ -1,0 +1,13 @@
+#!/bin/sh
+# Tell the user once per staged update that a reboot will apply it.
+# Run hourly by moonos-update-notify.timer in every user session.
+set -eu
+# sh has no pipefail: check rpm-ostree on its own, and try again next hour
+json="$(rpm-ostree status --json)" || exit 0
+staged="$(printf '%s' "$json" | jq -r '[.deployments[] | select(.staged == true)][0] | (.checksum // .version // empty)')"
+[ -n "$staged" ] || exit 0
+stamp="${XDG_STATE_HOME:-$HOME/.local/state}/moonos/notified-update"
+mkdir -p "$(dirname "$stamp")"
+[ "$(cat "$stamp" 2>/dev/null)" = "$staged" ] && exit 0
+notify-send -a moonOS 'Update ready' 'A new moonOS image is staged. Reboot to apply it.'
+printf '%s\n' "$staged" > "$stamp"

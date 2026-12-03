@@ -1,0 +1,6 @@
+[Unit]
+Description=Notify when a moonOS update is staged
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/moonos/update-notify

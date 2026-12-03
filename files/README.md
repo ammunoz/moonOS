@@ -87,6 +87,7 @@ Two things to know:
 |---|---|
 | `etc/profile.d/micro.sh` | sets `EDITOR`/`VISUAL`/`GIT_EDITOR` to `micro` for login shells |
 | `etc/profile.d/terminal.sh` | sets `TERMINAL=kitty` for login shells |
+| `etc/ssh/sshd_config.d/50-moonos.conf` | if sshd is enabled: keys only, no root login |
 | `etc/skel/.config/yazi/` | the yazi defaults copied into every new account: a wider preview pane, micro as the editor, *Open in a new window* |
 | `etc/skel/.zshrc` | zsh defaults copied into every new account: the history settings |
 | `etc/xdg/kitty/kitty.conf` | system-wide kitty configuration: the Nerd Font, the Nord colours, the `icat` kitten |
@@ -98,10 +99,12 @@ Two things to know:
 | `usr/lib/environment.d/90-micro-editor.conf` | sets `EDITOR`/`VISUAL`/`GIT_EDITOR` to `micro` for systemd services and user sessions |
 | `usr/lib/environment.d/92-cursor.conf` | sets `XCURSOR_THEME=Adwaita` and `XCURSOR_SIZE=24` for systemd services and user sessions |
 | `usr/lib/environment.d/95-terminal.conf` | sets `TERMINAL=kitty` and names the system Flatpak exports for systemd services and user sessions |
+| `usr/lib/sysctl.d/60-moonos.conf` | `ptrace` limited to children, `kexec` disabled |
 | `usr/lib/sysusers.d/noctalia-greeter.conf` | creates the `greeter` account the Noctalia greeter runs as |
 | `usr/lib/tmpfiles.d/noctalia-greeter.conf` | creates `/var/lib/noctalia-greeter`, owned by `greeter` |
 | `usr/libexec/moonos/enroll-akmods-key` | stages the MOK enrolment; also runnable by hand |
 | `usr/libexec/moonos/select-wifi-backend` | picks `iwd` or `wpa_supplicant` based on the wireless hardware |
+| `usr/libexec/moonos/update-notify` | notifies once per staged update; run hourly by `moonos-update-notify.timer` |
 | `usr/share/applications/moonos-micro.desktop` | micro, in a kitty window; neither micro nor yazi ships a desktop file |
 | `usr/share/applications/moonos-yazi.desktop` | yazi, in a kitty window; also the handler for folders |
 | `usr/share/moonos/starship.toml` | the prompt theme; used unless the account has a `~/.config/starship.toml` |

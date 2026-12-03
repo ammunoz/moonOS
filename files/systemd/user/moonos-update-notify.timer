@@ -1,0 +1,9 @@
+[Unit]
+Description=Check hourly for a staged moonOS update
+
+[Timer]
+OnStartupSec=5min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target
