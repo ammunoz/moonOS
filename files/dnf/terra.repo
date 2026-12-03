@@ -1,7 +1,7 @@
 # Terra — the repository that carries the Noctalia shell, the Umbriel
 # compositor and the Noctalia greeter for Fedora.
 #
-# The URLs follow $releasever, the same way yazi.repo does, so the file
+# The URLs follow $releasever, the same way tailscale.repo does, so the file
 # works for whichever Fedora release the base image is on and never needs
 # renaming. It has no skip_if_unavailable: the compositor and the greeter
 # only come from here, so an unreachable Terra has to stop the build.
@@ -21,6 +21,5 @@ metadata_expire=6h
 # (openrazer-kmod) comes from the akmods bundle the akmods module installs
 # first; leaving akmod-openrazer and kmod-openrazer off this list makes
 # sure Terra's copies never stand in for it. micro-default-editor is
-# Terra-only as well. Terra also carries yazi; leaving it off keeps yazi
-# coming from its COPR.
+# Terra-only as well.
 includepkgs=umbriel-nightly,xdg-desktop-portal-umbriel-nightly,noctalia-greeter,starship,zsh-autocomplete,luciole-nightly,openrazer-daemon,openrazer,micro-default-editor

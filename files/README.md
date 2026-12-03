@@ -7,19 +7,19 @@ files/
 ├── dnf/
 │   ├── tailscale-repo.gpg        Tailscale's repository signing key
 │   ├── tailscale.repo            Tailscale's repository
-│   ├── terra.repo                the Terra repository definition
-│   ├── yazi-pubkey.gpg           the yazi COPR's signing key
-│   └── yazi.repo                 the COPR the yazi file manager comes from
+│   └── terra.repo                the Terra repository definition
 ├── system/                       copied into the image root
 │   ├── etc/
+│   │   ├── dconf/
+│   │   │   └── db/local.d/
+│   │   │       └── 00-moonos-fonts
+│   │   ├── fonts/
+│   │   │   └── conf.d/
+│   │   │       └── 50-moonos-fonts.conf
 │   │   ├── profile.d/
 │   │   │   ├── micro.sh
 │   │   │   └── terminal.sh
 │   │   ├── skel/
-│   │   │   ├── .config/
-│   │   │   │   └── yazi/
-│   │   │   │       ├── theme.toml
-│   │   │   │       └── yazi.toml
 │   │   │   └── .zshrc
 │   │   ├── xdg/
 │   │   │   ├── kitty/
@@ -48,8 +48,7 @@ files/
 │       │       └── select-wifi-backend
 │       └── share/
 │           ├── applications/
-│           │   ├── moonos-micro.desktop
-│           │   └── moonos-yazi.desktop
+│           │   └── moonos-micro.desktop
 │           └── moonos/
 │               └── starship.toml
 └── systemd/
@@ -90,9 +89,10 @@ Two things to know:
 | `etc/profile.d/micro.sh` | sets `EDITOR`/`VISUAL`/`GIT_EDITOR` to `micro` for login shells |
 | `etc/profile.d/terminal.sh` | sets `TERMINAL=kitty` for login shells |
 | `etc/ssh/sshd_config.d/50-moonos.conf` | if sshd is enabled: keys only, no root login |
-| `etc/skel/.config/yazi/` | the yazi defaults copied into every new account: a wider preview pane, micro as the editor, *Open in a new window* |
+| `etc/dconf/db/local.d/00-moonos-fonts` | the GTK interface and monospace fonts; compiled by `dconf update` in the recipe |
+| `etc/fonts/conf.d/50-moonos-fonts.conf` | Mona Sans and Monaspace Neon NF as the fontconfig `sans-serif` and `monospace` defaults |
 | `etc/skel/.zshrc` | zsh defaults copied into every new account: the history settings |
-| `etc/xdg/kitty/kitty.conf` | system-wide kitty configuration: the Nerd Font, the Nord colours, the `icat` kitten |
+| `etc/xdg/kitty/kitty.conf` | system-wide kitty configuration: Monaspace Neon NF, the Nord colours, the `icat` kitten |
 | `etc/xdg/mimeapps.list` | which application opens which file type |
 | `etc/xdg/noctalia/00-moonos.toml` | Noctalia defaults for every account: DDC/CI brightness for external monitors, the polkit agent |
 | `etc/xdg/umbriel/config.toml` | system-wide Umbriel configuration: starts Noctalia, appearance, `kitty` on `Mod+Return` |
@@ -108,29 +108,13 @@ Two things to know:
 | `usr/libexec/moonos/enroll-akmods-key` | stages the MOK enrolment; also runnable by hand |
 | `usr/libexec/moonos/select-wifi-backend` | picks `iwd` or `wpa_supplicant` based on the wireless hardware |
 | `usr/libexec/moonos/update-notify` | notifies once per staged update; run hourly by `moonos-update-notify.timer` |
-| `usr/share/applications/moonos-micro.desktop` | micro, in a kitty window; neither micro nor yazi ships a desktop file |
-| `usr/share/applications/moonos-yazi.desktop` | yazi, in a kitty window; also the handler for folders |
+| `usr/share/applications/moonos-micro.desktop` | micro, in a kitty window; micro ships no desktop file |
 | `usr/share/moonos/bundles/` | the app bundle lists `moon install` reads; `defaults.list` mirrors the recipe's default Flatpaks |
 | `usr/share/moonos/just/` | the `moon` recipes: account, system, bundles and config |
 | `usr/share/moonos/starship.toml` | the prompt theme; used unless the account has a `~/.config/starship.toml` |
 
 The `environment.d` files are the important ones — they are what covers a terminal
 opened from the graphical session, where `/etc/profile.d` is never sourced.
-
-### Why the yazi configuration is in `skel`
-
-yazi reads its configuration from `$YAZI_CONFIG_HOME` or `~/.config/yazi`,
-and from nowhere else: there is no system-wide path and no include
-mechanism. Pointing `YAZI_CONFIG_HOME` at a directory in `/usr` would break
-plugin installation, because `/usr` is read-only on an ostree system.
-
-`/etc/skel` is the same channel the Noctalia shell uses for its defaults, and
-it has the same limitation: it is copied when an account is created, so an
-account that already exists has to take the configuration by hand:
-
-```bash
-cp -r /etc/skel/.config/yazi ~/.config/
-```
 
 ### Why the greeter account is in `sysusers.d`
 
@@ -151,11 +135,9 @@ modules:
         add:
           - terra.repo
           - tailscale.repo
-          - yazi.repo
       keys:
         - https://repos.fyralabs.com/terra%OS_VERSION%/key.asc
         - https://pkgs.tailscale.com/stable/fedora/repo.gpg
-        - https://download.copr.fedorainfracloud.org/results/lihaohong/yazi/pubkey.gpg
 ```
 
 The `dnf` module substitutes `%OS_VERSION%` with the `VERSION_ID` field of
@@ -172,13 +154,6 @@ so an unreachable Terra has to stop the build.
 `skip_if_unavailable=True` added, so that Tailscale's servers being
 unreachable falls back to Fedora's copy of the package instead of failing
 the build.
-
-`yazi.repo` is the unofficial COPR that the yazi documentation points at.
-It carries `$releasever` in its base URL, so it follows the Fedora release
-of the base image without the file having to be renamed, and it has no
-`skip_if_unavailable`: Fedora has no yazi to fall back to, so an unreachable
-COPR has to stop the build rather than quietly produce an image without a
-file manager.
 
 ## `files/systemd/` — systemd units
 

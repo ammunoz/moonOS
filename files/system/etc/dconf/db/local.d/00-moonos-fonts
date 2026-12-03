@@ -1,0 +1,10 @@
+# moonOS interface fonts, for GTK applications and the portals.
+#
+# These are system defaults: a user's own setting (gsettings set
+# org.gnome.desktop.interface font-name ...) wins. The image runs
+# `dconf update` to compile this directory into /etc/dconf/db/local.
+
+[org/gnome/desktop/interface]
+font-name='Mona Sans 11'
+document-font-name='Mona Sans 11'
+monospace-font-name='Monaspace Neon NF 11'

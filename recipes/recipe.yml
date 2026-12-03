@@ -58,20 +58,14 @@ modules:
           # Tailscale's own repository. It carries newer releases than
           # Fedora does, and skips itself when it cannot be reached.
           - tailscale.repo
-          # Yazi, the file manager, from the unofficial COPR the yazi
-          # documentation points at. Yazi is not packaged in Fedora.
-          - yazi.repo
-      # Tailscale's and the COPR's keys are kept in files/dnf, so a
-      # compromised web server cannot swap the key along with the packages.
-      # Terra has one key per Fedora release, so it is still fetched for
-      # whichever release the base image is on.
+      # Tailscale's key is kept in files/dnf, so a compromised web server
+      # cannot swap the key along with the packages. Terra has one key per
+      # Fedora release, so it is still fetched for whichever release the
+      # base image is on.
       keys:
         - https://repos.fyralabs.com/terra%OS_VERSION%/key.asc
         # Tailscale Inc., 2596A99EAAB33821893C0A79458CA832957F5868
         - tailscale-repo.gpg
-        # lihaohong_yazi COPR, FA32FC04C04FD33AE5924F4CBC2926706C3C5E76
-        # (expires 2030-03-27)
-        - yazi-pubkey.gpg
     install:
       packages:
         # terminal
@@ -81,21 +75,15 @@ modules:
         # the prompt and the type-ahead completion. Both come from Terra.
         - starship
         - zsh-autocomplete
-        # the file manager, from the COPR added above
-        - yazi
-        # the tools yazi shells out to for its previews and its search. Most
-        # of them come in as weak dependencies of yazi, but the image should
-        # not depend on that.
-        - resvg
+        # command-line search and navigation
         - fd-find
         - ripgrep
         - fzf
         - zoxide
-        # previewers: PDF, fonts and HEIC/JXL images, video thumbnails.
-        # Fedora has no ffmpeg package, only ffmpeg-free.
-        - poppler-utils
-        - ImageMagick
-        - ffmpeg-free
+        # unpacks the Monaspace release in the fonts step below
+        - unzip
+        # compiles the system font defaults in /etc/dconf/db/local.d
+        - dconf
         # desktop integration: the MIME database, the desktop database and
         # the default terminal for "open in a terminal"
         - shared-mime-info
@@ -274,15 +262,61 @@ modules:
         # tells the user when an update is staged and a reboot applies it
         - moonos-update-notify.timer
 
-  # Fonts. The base image already ships the default font set, these two are
-  # for the shell: JetBrains Mono is a Nerd Font and carries the symbol
-  # glyphs, Inter is the family the shell suggests in its font setting.
+  # Fonts. The base image ships the default font set; these are the moonOS
+  # families. Mona Sans is the interface font. Commit Mono is a Nerd Font
+  # installed as an alternative code font. The Monaspace families come
+  # from the script below. Which family each role uses is set in
+  # /etc/fonts/conf.d/50-moonos-fonts.conf and /etc/dconf/db/local.d/.
   - type: fonts
     fonts:
       nerd-fonts:
-        - JetBrainsMono
+        - CommitMono
       google-fonts:
-        - Inter
+        - Mona Sans
+
+  # Monaspace, from GitHub's own release: Fedora does not package it and
+  # Terra only has the Nerd Font build. The variable fonts keep texture
+  # healing and the ligatures for editors (Argon for code); the Nerd Font
+  # build of Neon carries the symbol glyphs kitty and starship use. Only the
+  # normal-width Neon NF files are kept, the full NF set is close to 500 MB.
+  # The checksums are the release's own; bump version and hashes together.
+  - type: script
+    snippets:
+      - |
+        set -eu
+        ver=v1.400
+        tmp=$(mktemp -d)
+        cd "$tmp"
+        curl -fsSLO "https://github.com/githubnext/monaspace/releases/download/$ver/monaspace-variable-$ver.zip"
+        curl -fsSLO "https://github.com/githubnext/monaspace/releases/download/$ver/monaspace-nerdfonts-$ver.zip"
+        printf '%s  %s\n' \
+          b69a7f2a3c455c89dcb6cc23b61bb3fb8beecba728ccdebeccd80577e58de0c8 "monaspace-variable-$ver.zip" \
+          9b7f9505d977601d8819dfdb57fa4b49bdab61132b6d1131c2e8d092066edc5a "monaspace-nerdfonts-$ver.zip" \
+          > sums
+        sha256sum -c sums
+        dest=/usr/share/fonts/monaspace
+        mkdir -p "$dest"
+        unzip -q -j -d "$dest" "monaspace-variable-$ver.zip" 'Variable Fonts/*/*.ttf'
+        unzip -q -j -d "$dest" "monaspace-nerdfonts-$ver.zip" 'NerdFonts/Monaspace Neon/MonaspaceNeonNF-*.otf' -x '*Wide*'
+        fc-cache -f
+        # the names kitty, fontconfig and dconf refer to have to exist, and
+        # the generic families have to resolve to them; 50-moonos-fonts.conf
+        # only wins as long as no font package outranks it
+        fc-list : family > families
+        grep -qx 'Monaspace Neon NF' families
+        grep -q '^Monaspace Argon Var' families
+        grep -q '^Mona Sans' families
+        grep -q '^CommitMono Nerd Font' families
+        test "$(fc-match -f '%{family[0]}' ':family=sans-serif')" = 'Mona Sans'
+        test "$(fc-match -f '%{family[0]}' ':family=monospace')" = 'Monaspace Neon NF'
+        cd /
+        rm -rf "$tmp"
+      # GTK and the portals read the interface fonts from dconf. Removing
+      # the compiled database first makes the test below prove this build
+      # wrote it.
+      - rm -f /etc/dconf/db/local
+      - dconf update
+      - test -s /etc/dconf/db/local
 
   - type: default-flatpaks
     configurations:

@@ -140,5 +140,5 @@ application/x-python=moonos-micro.desktop
 text/html=io.gitlab.librewolf-community.desktop
 application/xhtml+xml=io.gitlab.librewolf-community.desktop
 
-# Folders: yazi, in a kitty window.
-inode/directory=moonos-yazi.desktop
+# Folders: Luciole.
+inode/directory=dev.noctalia.luciole.desktop

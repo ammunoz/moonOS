@@ -17,16 +17,15 @@ The image is published to `ghcr.io/ammunoz/moonos`.
 | Login | `greetd` + `noctalia-greeter` |
 | Terminal | `kitty` |
 | Command shell | `zsh`, with the starship prompt and type-ahead completion |
-| File manager | `yazi` — a terminal file manager with image previews |
+| File manager | Luciole |
 | Editor | `micro` — the default editor, also aliased as `nano` and `rnano` |
 | Kernel modules | `xone`, `xpadneo`, `v4l2loopback`, `openrazer`, `wl` |
-| Fonts | Cantarell, Noto Sans/Serif/Mono, Noto Color Emoji, plus Inter and JetBrains Mono (a Nerd Font) |
+| Fonts | Cantarell, Noto Sans/Serif/Mono, Noto Color Emoji, plus Mona Sans (interface), Monaspace (Neon for the terminal, Argon and the rest for editors) and Commit Mono (a Nerd Font) |
 | Desktop extras | `file-roller` (archives), `pavucontrol` (audio mixer), `seahorse` (Passwords and Keys), `ddcutil` (external monitor brightness) |
-| Preview tools | `poppler-utils` (PDF), `ImageMagick` (fonts, HEIC, JXL), `ffmpeg-free` (video), `resvg` (SVG) |
 | Flatpaks (system) | Flatseal, Calculator, Document Viewer, Image Viewer |
 | Flatpaks (user) | Bitwarden, LibreOffice, LibreWolf, mpv |
 | App bundles | gaming, creative, media, comms, rip — installed on request with `moon install` |
-| Desktop apps | Luciole (file picker and file manager), printer setup, network connection editor |
+| Desktop apps | Luciole (file manager and file picker), printer setup, network connection editor |
 | Replaced | `nano` and `vim` with `micro`; `firefox` with the LibreWolf Flatpak |
 
 `EDITOR`, `VISUAL` and `GIT_EDITOR` are set to `micro` for both systemd
@@ -69,27 +68,36 @@ Accounts created before bundles existed keep the apps they already had.
 
 ## The terminal and the file manager
 
-The terminal is **kitty**, and the file manager is **yazi**, which runs inside
-it. yazi renders its previews with kitty's graphics protocol, so images,
-SVGs, PDFs, videos, fonts and archives all preview in the preview pane
-without leaving the terminal.
+The terminal is **kitty**. It is configured system-wide in
+`/etc/xdg/kitty/kitty.conf`: Monaspace Neon in its Nerd Font build (which
+carries the prompt's symbols), a Nord colour scheme and
+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> to show an image in the
+terminal. A user's own `~/.config/kitty/kitty.conf` overrides it.
 
-`kitty` is configured system-wide in `/etc/xdg/kitty/kitty.conf`: the JetBrains
-Mono Nerd Font that the image installs, a Nord colour scheme that matches
-yazi's theme, and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> to show an
-image in the terminal. A user's own `~/.config/kitty/kitty.conf` overrides it.
+The file manager is **Luciole**, which is also the file picker. It is fully
+keyboard-driven, and it opens folders from every other application.
 
-`yazi` is configured with `/etc/skel/.config/yazi/`, which is copied into
-every **new** account. It is a small file: yazi merges it over its own
-defaults, so it only carries what moonOS changes — a wider preview pane, micro
-as the editor fallback (there is no `vi` on this image) and an *Open in a new
-window* action for the files you select.
+## Fonts
 
-To take the same configuration on an account that already exists:
+| Role | Font | Set in |
+|---|---|---|
+| Interface (`sans-serif`, GTK) | Mona Sans | fontconfig and dconf |
+| Terminal (`monospace`) | Monaspace Neon NF | fontconfig, dconf and kitty |
+| Editors and IDEs | Monaspace Argon Var (or any other Monaspace family), Commit Mono | the editor's own settings |
 
-```bash
-cp -r /etc/skel/.config/yazi ~/.config/
+Applications that ask the host's fontconfig for a generic family get these;
+GTK applications read dconf (Flatpaks only through the settings portal, if
+the portal backend passes the font keys on). Flatpaks otherwise use their
+runtime's fontconfig rules, though the host's fonts are available to them. Editors and browsers have
+their own font settings, so set those there, for example in VS Code:
+
+```json
+"editor.fontFamily": "Monaspace Argon Var",
+"editor.fontLigatures": "'calt', 'liga'"
 ```
+
+`calt` is Monaspace's texture healing. The Nerd Font build is meant for
+terminals; editors should use the variable fonts.
 
 ## The command shell
 
@@ -136,7 +144,7 @@ The image has default applications for the file types it can handle, in
 | Office documents | LibreOffice |
 | Web pages | LibreWolf |
 | Text and code | micro, in a kitty window |
-| Folders | yazi, in a kitty window |
+| Folders | Luciole |
 
 The Flatpaks in the first six rows are installed with the image or on the
 first login, so the association starts working once the Flatpak in question
@@ -315,7 +323,7 @@ The recipes live in `/usr/share/moonos/just/` and run with
 | Terminal variable | `/usr/lib/environment.d/95-terminal.conf` and `/etc/profile.d/terminal.sh` — set `TERMINAL=kitty` |
 | Default applications | `/etc/xdg/mimeapps.list` — which application opens which file type |
 | Default terminal | `/etc/xdg/xdg-terminals.list` — kitty, for applications that ask `xdg-terminal-exec` |
-| File manager | `/etc/skel/.config/yazi/` — copied into every new account, and overridden by the user's own config |
+| Fonts | `/etc/fonts/conf.d/50-moonos-fonts.conf` — Mona Sans and Monaspace Neon NF as the `sans-serif` and `monospace` defaults; `/etc/dconf/db/local.d/00-moonos-fonts` — the same for GTK. A user's own gsettings override the GTK fonts; a user fontconfig rule has to use `binding="strong"` to override the generics |
 | Shell defaults | `/etc/xdg/noctalia/00-moonos.toml` — DDC/CI brightness and the polkit agent, for every account; the user's own config and the settings UI override it |
 | Cursor | `/usr/lib/environment.d/92-cursor.conf` — Adwaita, size 24 |
 | moon helper | `/usr/bin/moon` and `/usr/share/moonos/just/` |
