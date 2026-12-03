@@ -177,6 +177,24 @@ has to trust before the kernel will load them. moonOS ships the certificate
 and stages it for enrolment on first boot. The procedure the *user* follows
 on their machine is in the [root README](../README.md#secure-boot).
 
+### The certificate is pinned
+
+`modules/akmods/akmods.sh` compares the extracted certificate's SHA-256
+fingerprint with `EXPECTED_FP` and fails the build when they differ. A
+certificate that changes without notice would otherwise be staged into
+every user's MOK on their next boot.
+
+When Universal Blue rotates their key:
+
+1. Confirm the rotation upstream (an announcement or a commit to
+   `certs/public_key.der` in `ublue-os/akmods`).
+2. Compute the new fingerprint from the certificate itself:
+   `sha256sum public_key.der | cut -d' ' -f1 | tr a-f A-F`. That is the
+   same value as `openssl x509 -inform der -in public_key.der -noout
+   -fingerprint -sha256 | cut -d= -f2 | tr -d ':'`.
+3. Update `EXPECTED_FP` and say in the commit message where the new
+   certificate came from. Users have to enrol the new key (`moon enroll-mok`).
+
 ## See also
 
 - [image-composition.md](image-composition.md) — the rest of what goes into the image

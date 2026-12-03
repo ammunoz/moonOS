@@ -13,6 +13,6 @@ bootc --source-imgref=registry:ghcr.io/ammunoz/moonos:latest --target-imgref=ghc
 
 # this install path has been seen to leave files under /etc and /var with the
 # wrong SELinux labels
-%post
+%post --erroronfail
 restorecon -RF /etc /var
 %end

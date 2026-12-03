@@ -76,11 +76,8 @@ if [[ "${image_kernel}" != "${bundle_kernel}" ]]; then
 	exit 1
 fi
 
-echo "Installing kernel modules for ${image_kernel}:"
-printf '  %s\n' "${KMODS[@]}" "${COMMON[@]}"
-
-dnf5 -y install "${KMODS[@]}" "${COMMON[@]}"
-
+# The certificate goes in first: a mismatch stops the build before any
+# package is installed.
 echo "Installing the akmods signing certificate"
 if ! command -v cpio >/dev/null 2>&1; then
 	echo "ERROR: cpio is not available, cannot extract ${CERT_PATH}" >&2
@@ -92,5 +89,22 @@ if [[ ! -f "/etc/pki/akmods/certs/akmods-ublue.der" ]]; then
 	echo "ERROR: the akmods signing certificate was not extracted" >&2
 	exit 1
 fi
+
+# Universal Blue's module-signing certificate is what users enrol in their
+# firmware's MOK. Pin it, so a changed or tampered certificate stops the
+# build instead of reaching users. The SHA-256 of a DER certificate is its
+# SHA-256 fingerprint (what `openssl x509 -fingerprint -sha256` prints).
+# When Universal Blue rotates the key, see documents/kernel-modules.md.
+EXPECTED_FP="4E5C68474CB133FD8984D9599762CECE9100C3E6CD8A9709AEAABD85DD9E70D1"
+actual_fp="$(sha256sum /etc/pki/akmods/certs/akmods-ublue.der | cut -d' ' -f1 | tr 'a-f' 'A-F')"
+if [[ "${actual_fp}" != "${EXPECTED_FP}" ]]; then
+	echo "ERROR: akmods certificate fingerprint ${actual_fp} does not match the pinned ${EXPECTED_FP}" >&2
+	exit 1
+fi
+
+echo "Installing kernel modules for ${image_kernel}:"
+printf '  %s\n' "${KMODS[@]}" "${COMMON[@]}"
+
+dnf5 -y install "${KMODS[@]}" "${COMMON[@]}"
 
 exit 0
