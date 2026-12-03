@@ -44,3 +44,21 @@ else
 	autoload -Uz compinit && compinit
 fi
 unset _moonos_ac
+
+# zoxide: `z dir` jumps to a frequently used directory, `zi` picks one with
+# fzf.
+if (( $+commands[zoxide] )); then
+	eval "$(zoxide init zsh)"
+fi
+
+# fzf key bindings: Ctrl+R searches the history (this replaces
+# zsh-autocomplete's Ctrl+R, which is why it comes after the block above),
+# Ctrl+T inserts a file path and Alt+C changes into a directory.
+if [[ -r /usr/share/fzf/shell/key-bindings.zsh ]]; then
+	source /usr/share/fzf/shell/key-bindings.zsh
+fi
+
+# btop replaces htop; the alias only covers interactive shells.
+if (( $+commands[btop] )); then
+	alias htop=btop
+fi

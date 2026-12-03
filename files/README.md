@@ -34,6 +34,9 @@ files/
 │   │       └── moonos.zsh
 │   └── usr/
 │       ├── lib/
+│       │   ├── NetworkManager/
+│       │   │   └── conf.d/
+│       │   │       └── 50-moonos-iwd.conf
 │       │   ├── environment.d/
 │       │   │   ├── 90-micro-editor.conf
 │       │   │   ├── 92-cursor.conf
@@ -41,11 +44,12 @@ files/
 │       │   ├── sysusers.d/
 │       │   │   └── noctalia-greeter.conf
 │       │   └── tmpfiles.d/
+│       │       ├── moonos-wifi.conf
 │       │       └── noctalia-greeter.conf
 │       ├── libexec/
 │       │   └── moonos/
 │       │       ├── enroll-akmods-key
-│       │       └── select-wifi-backend
+│       │       └── update-notify
 │       └── share/
 │           ├── applications/
 │           │   └── moonos-micro.desktop
@@ -54,8 +58,7 @@ files/
 └── systemd/
     └── system/
         ├── moonos-akmods-key.service
-        ├── moonos-greeter-setup.service
-        └── moonos-wifi-backend.service
+        └── moonos-greeter-setup.service
 ```
 
 ## `files/system/` — copied into the image
@@ -98,15 +101,16 @@ Two things to know:
 | `etc/xdg/umbriel/config.toml` | system-wide Umbriel configuration: starts Noctalia, appearance, `kitty` on `Mod+Return` |
 | `etc/xdg/xdg-terminals.list` | kitty, for applications that ask `xdg-terminal-exec` for a terminal |
 | `etc/zsh/moonos.zsh` | the starship prompt and the type-ahead completion, for every account |
+| `usr/lib/NetworkManager/conf.d/50-moonos-iwd.conf` | makes iwd NetworkManager's Wi-Fi backend |
 | `usr/lib/environment.d/90-micro-editor.conf` | sets `EDITOR`/`VISUAL`/`GIT_EDITOR` to `micro` for systemd services and user sessions |
 | `usr/lib/environment.d/92-cursor.conf` | sets `XCURSOR_THEME=Adwaita` and `XCURSOR_SIZE=24` for systemd services and user sessions |
 | `usr/lib/environment.d/95-terminal.conf` | sets `TERMINAL=kitty` and names the system Flatpak exports for systemd services and user sessions |
 | `usr/lib/sysctl.d/60-moonos.conf` | `ptrace` limited to children, `kexec` disabled |
 | `usr/lib/sysusers.d/noctalia-greeter.conf` | creates the `greeter` account the Noctalia greeter runs as |
+| `usr/lib/tmpfiles.d/moonos-wifi.conf` | removes the Wi-Fi backend file older builds wrote to `/etc`, so iwd applies on upgraded systems |
 | `usr/lib/tmpfiles.d/noctalia-greeter.conf` | creates `/var/lib/noctalia-greeter`, owned by `greeter` |
 | `usr/bin/moon` | the `moon` helper; runs the recipes in `usr/share/moonos/just/` |
 | `usr/libexec/moonos/enroll-akmods-key` | stages the MOK enrolment; also runnable by hand |
-| `usr/libexec/moonos/select-wifi-backend` | picks `iwd` or `wpa_supplicant` based on the wireless hardware |
 | `usr/libexec/moonos/update-notify` | notifies once per staged update; run hourly by `moonos-update-notify.timer` |
 | `usr/share/applications/moonos-micro.desktop` | micro, in a kitty window; micro ships no desktop file |
 | `usr/share/moonos/bundles/` | the app bundle lists `moon install` reads; `defaults.list` mirrors the recipe's default Flatpaks |
@@ -166,7 +170,6 @@ listed under `system.enabled` / `user.enabled`.
 |---|---|
 | `moonos-akmods-key.service` | enrols the kernel module signing key in the MOK on first boot |
 | `moonos-greeter-setup.service` | creates the Noctalia greeter's state before greetd starts |
-| `moonos-wifi-backend.service` | writes the NetworkManager Wi-Fi backend config |
 
 ## `files/scripts/` — run at build time
 

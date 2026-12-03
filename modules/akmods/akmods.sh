@@ -23,17 +23,22 @@ KMODS=(
 	"${BUNDLE}"/kmods/kmod-xpadneo-*.rpm
 	"${BUNDLE}"/kmods/kmod-v4l2loopback-*.rpm
 	"${BUNDLE}"/kmods/kmod-openrazer-*.rpm
-	"${BUNDLE}"/kmods/kmod-wl-*.rpm
+	# Broadcom wl: off, all supported hardware is Intel. Uncomment both wl
+	# lines (here and in COMMON) to support Broadcom cards. iwd does not work
+	# with wl, so those cards also need NetworkManager's wpa_supplicant
+	# backend again (see select-wifi-backend in the git history).
+	# "${BUNDLE}"/kmods/kmod-wl-*.rpm
 )
 
 # Their userspace: modprobe and udev rules, the v4l2loopback control tool,
-# the Broadcom wl configuration and so on.
+# and so on.
 COMMON=(
 	"${BUNDLE}"/common/xone-kmod-common-*.rpm
 	"${BUNDLE}"/common/xpadneo-kmod-common-*.rpm
 	"${BUNDLE}"/common/v4l2loopback-*.rpm
 	"${BUNDLE}"/common/openrazer-*.rpm
-	"${BUNDLE}"/common/broadcom-wl-*.rpm
+	# Broadcom wl: see the note in KMODS.
+	# "${BUNDLE}"/common/broadcom-wl-*.rpm
 )
 
 # The certificate the modules were signed with. It lives in the addons

@@ -15,7 +15,7 @@ that the modules only work on the kernel they were built for.
 | `xpadneo` | Xbox One controllers over Bluetooth |
 | `v4l2loopback` | virtual cameras |
 | `openrazer` | Razer devices (with the daemon from Terra) |
-| `wl` | Broadcom wireless cards |
+| `wl` | Broadcom wireless cards — off: its two lines in `modules/akmods/akmods.sh` are commented out. Uncommenting them needs NetworkManager's `wpa_supplicant` Wi-Fi backend as well, since iwd does not work with `wl` |
 
 ## How they get installed
 
@@ -30,7 +30,7 @@ The script picks the packages out of the bundle:
 | Bundle path | Contents |
 |---|---|
 | `kmods/kmod-*.rpm` | the kernel modules themselves |
-| `common/*.rpm` | their userspace: modprobe and udev rules, the v4l2loopback control tool, the Broadcom `wl` configuration |
+| `common/*.rpm` | their userspace: modprobe and udev rules, the v4l2loopback control tool (and the Broadcom `wl` configuration, when `wl` is turned on) |
 | `ublue-os/ublue-os-akmods-addons-*.rpm` | the signing certificate, plus three repository files that are not wanted in the image |
 
 The addons package is not installed. The certificate is taken out of it

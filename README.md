@@ -19,13 +19,16 @@ The image is published to `ghcr.io/ammunoz/moonos`.
 | Command shell | `zsh`, with the starship prompt and type-ahead completion |
 | File manager | Luciole |
 | Editor | `micro` — the default editor, also aliased as `nano` and `rnano` |
-| Kernel modules | `xone`, `xpadneo`, `v4l2loopback`, `openrazer`, `wl` |
+| Kernel modules | `xone`, `xpadneo`, `v4l2loopback`, `openrazer` |
 | Fonts | Cantarell, Noto Sans/Serif/Mono, Noto Color Emoji, plus Mona Sans (interface), Monaspace (Neon for the terminal, Argon and the rest for editors) and Commit Mono (a Nerd Font) |
 | Desktop extras | `file-roller` (archives), `pavucontrol` (audio mixer), `seahorse` (Passwords and Keys), `ddcutil` (external monitor brightness) |
 | Flatpaks (system) | Flatseal, Calculator, Document Viewer, Image Viewer |
 | Flatpaks (user) | Bitwarden, LibreOffice, LibreWolf, mpv |
 | App bundles | gaming, creative, media, comms, rip — installed on request with `moon install` |
-| Desktop apps | Luciole (file manager and file picker), printer setup, network connection editor |
+| Desktop apps | Luciole (file manager and file picker), network connection editor |
+| Networking | NetworkManager with `iwd` for Wi-Fi; `wpa_supplicant` for wired 802.1X; Tailscale |
+| Power | `tuned` with `tuned-ppd`, which drives the shell's power-profile switch |
+| Command-line tools | `btop` (aliased as `htop`), `fzf`, `zoxide`, `ripgrep`, `fd` |
 | Replaced | `nano` and `vim` with `micro`; `firefox` with the LibreWolf Flatpak |
 
 `EDITOR`, `VISUAL` and `GIT_EDITOR` are set to `micro` for both systemd
@@ -107,7 +110,14 @@ the languages in use and how long the last command took. The completion is
 type-ahead: the menu appears while you type, <kbd>Tab</kbd> takes the top
 match and the arrow keys pick another one.
 
-Both are set up system-wide, in `/etc/zsh/moonos.zsh`, which zsh reads for
+Three more tools are wired in: <kbd>Ctrl</kbd>+<kbd>R</kbd> searches the
+history with [fzf](https://github.com/junegunn/fzf), <kbd>Ctrl</kbd>+<kbd>T</kbd>
+inserts a file path and <kbd>Alt</kbd>+<kbd>C</kbd> changes into a directory;
+`z <part of a path>` jumps to a directory you use often
+([zoxide](https://github.com/ajeetdsouza/zoxide)) and `zi` picks one
+interactively; `htop` opens [btop](https://github.com/aristocratsoftware/btop).
+
+All of this is set up system-wide, in `/etc/zsh/moonos.zsh`, which zsh reads for
 every interactive shell — so an account that was created before the image
 existed gets them as well, without copying anything.
 
@@ -150,6 +160,13 @@ The Flatpaks in the first six rows are installed with the image or on the
 first login, so the association starts working once the Flatpak in question
 is there. A user can override any of it in `~/.config/mimeapps.list`.
 
+## Printers
+
+Most current printers are found on the network automatically (driverless
+IPP), with nothing to set up. For anything else, `moon printers` opens the
+CUPS administration page in the browser; log in with an administrator
+account (a member of `wheel`, like the account created at installation).
+
 ## Kernel modules
 
 The kernel modules are prebuilt by Universal Blue for the exact kernel of the
@@ -161,7 +178,7 @@ base image, so the image needs neither a compiler nor `kernel-devel`.
 | `xpadneo` | Xbox One controllers over Bluetooth |
 | `v4l2loopback` | virtual cameras |
 | `openrazer` | Razer devices (with the daemon from Terra) |
-| `wl` | Broadcom wireless cards |
+| `wl` | Broadcom wireless cards. Off: commented out in `modules/akmods/akmods.sh`. Turning it on also needs NetworkManager's `wpa_supplicant` Wi-Fi backend, since iwd does not work with `wl` |
 
 The bundle is built for one kernel at a time, so the build checks that the
 base image and the bundle agree before it starts. If they disagree the build
@@ -301,6 +318,7 @@ make sure the **Login** keyring is the default:
 | `moon changelog` | package changes between the booted and the staged or previous deployment |
 | `moon rollback` | boot the previous deployment next time |
 | `moon enroll-mok` | stage the kernel module key for enrolment (Secure Boot) |
+| `moon printers` | open the CUPS printer setup in the browser |
 | `moon firewall <service>` | open a firewalld service, for example `kdeconnect`, after asking |
 | `moon chsh [shell]` | make zsh (or another shell) the login shell |
 | `moon flatpaks` | install the default Flatpaks now instead of at the next login |
@@ -329,13 +347,13 @@ The recipes live in `/usr/share/moonos/just/` and run with
 | moon helper | `/usr/bin/moon` and `/usr/share/moonos/just/` |
 | Noctalia shell | `~/.config/noctalia/config.toml` — the shell reads every `*.toml` in that directory |
 | Noctalia state | `~/.local/state/noctalia/settings.toml` — written by the settings UI, do not edit by hand |
-| Wi-Fi backend | `/etc/NetworkManager/conf.d/99-wifi-backend.conf` — written at boot by `moonos-wifi-backend.service` |
+| Wi-Fi backend | `/usr/lib/NetworkManager/conf.d/50-moonos-iwd.conf` — iwd; a file in `/etc/NetworkManager/conf.d/` overrides it |
 | Greeter account | `greeter`, created by `systemd-sysusers` on every boot |
 | Editor variables | `/usr/lib/environment.d/90-micro-editor.conf` and `/etc/profile.d/micro.sh` |
 | Kernel module key | `/etc/pki/akmods/certs/akmods-ublue.der` — enrolled in the MOK on first boot |
 
-The Wi-Fi backend is chosen automatically: `iwd` when every wireless device on
-the machine is an Intel one, `wpa_supplicant` otherwise. Both are installed.
+Wi-Fi uses `iwd`. `wpa_supplicant` is installed as well, because
+NetworkManager uses it for wired 802.1X.
 
 ## Known limitations
 

@@ -4,7 +4,9 @@ status:
     #!/usr/bin/bash
     set -euo pipefail
     echo "== Deployments"
-    bootc status
+    # bootc status needs root; rpm-ostree status reads the same deployments
+    # without it
+    rpm-ostree status
     echo
     echo "== Kernel"
     uname -r
@@ -43,6 +45,11 @@ enroll-mok:
 rollback:
     sudo bootc rollback
     @echo "Reboot to use the previous deployment."
+
+# open the CUPS printer setup in the browser (log in with an administrator account to add a printer)
+[group('system')]
+printers:
+    xdg-open http://localhost:631/admin
 
 # list the package changes between the booted and the staged or previous deployment
 [group('system')]
