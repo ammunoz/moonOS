@@ -1,0 +1,97 @@
+name: netinstall-iso
+# Builds the moonOS netinstall ISO: Fedora's own Everything netinstall ISO
+# with a moonOS kickstart injected by mkksiso. The ISO does not carry the
+# image; Anaconda pulls ghcr.io/ammunoz/moonos:latest during installation, so
+# it stays around 1 GB (under GitHub's 2 GiB release asset limit) and always
+# installs the current image. Rebuild it after each Fedora major release, or
+# when the installer itself needs refreshing (new hardware, Secure Boot).
+on:
+  workflow_dispatch:
+    inputs:
+      fedora_version:
+        description: Fedora release whose netinstall ISO to remaster
+        required: true
+        default: "45"
+      variant:
+        description: >-
+          Kickstart to inject. ostreecontainer publishes moonos-netinstall.iso;
+          bootc publishes moonos-netinstall-bootc.iso for evaluation
+        type: choice
+        options:
+          - ostreecontainer
+          - bootc
+        default: ostreecontainer
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+jobs:
+  iso:
+    name: Build netinstall ISO
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # publish the ISO to the installer release
+    env:
+      FEDORA_VERSION: ${{ inputs.fedora_version }}
+      VARIANT: ${{ inputs.variant }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools
+        run: dnf install -y --setopt=install_weak_deps=False lorax xorriso mtools dosfstools cosign gh gnupg2 curl
+
+      # the ISO filename carries a compose number, so read it from the signed
+      # CHECKSUM file rather than constructing it
+      - name: Download and verify the Fedora netinstall ISO
+        run: |
+          set -euo pipefail
+          case "$FEDORA_VERSION" in (*[!0-9]*|'') echo "bad version: $FEDORA_VERSION"; exit 1;; esac
+          base="https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VERSION}/Everything/x86_64/iso"
+          checksum=$(curl -fsSL "$base/" | grep -oE "Fedora-Everything-${FEDORA_VERSION}-[0-9.]+-x86_64-CHECKSUM" | head -n1)
+          test -n "$checksum"
+          curl -fsSL -o CHECKSUM "$base/$checksum"
+          curl -fsSL -o fedora.gpg https://fedoraproject.org/fedora.gpg
+          gpg --dearmor < fedora.gpg > fedora-keyring.gpg
+          # only use what the signature covers: lines outside the signed
+          # block of a clearsigned file are not authenticated
+          gpgv --keyring ./fedora-keyring.gpg --output CHECKSUM.verified CHECKSUM
+          iso=$(grep -oE "Fedora-Everything-netinst-x86_64-${FEDORA_VERSION}-[0-9.]+\.iso" CHECKSUM.verified | head -n1)
+          test -n "$iso"
+          curl -fL --retry 3 -o "$iso" "$base/$iso"
+          sha256sum --ignore-missing -c CHECKSUM.verified | grep -q "^${iso}: OK$"
+          echo "SOURCE_ISO=$iso" >> "$GITHUB_ENV"
+
+      - name: Inject the kickstart
+        run: |
+          set -euo pipefail
+          if [ "$VARIANT" = bootc ]; then out=moonos-netinstall-bootc.iso; else out=moonos-netinstall.iso; fi
+          mkksiso --ks "installer/moonos-${VARIANT}.ks" -V moonOS-netinstall "$SOURCE_ISO" "$out"
+          sha256sum "$out" > "$out.sha256"
+          ls -lh "$out"
+          echo "OUT_ISO=$out" >> "$GITHUB_ENV"
+
+      # the key pair is the one the image is signed with; it has no password,
+      # like the BlueBuild-generated keys
+      - name: Sign the ISO
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+          COSIGN_PASSWORD: ""
+        run: cosign sign-blob --yes --key env://COSIGN_PRIVATE_KEY --bundle "$OUT_ISO.bundle" "$OUT_ISO"
+
+      # one fixed release, so the download URL never changes; a rebuild
+      # replaces the assets
+      - name: Publish to the installer release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! gh release view installer >/dev/null 2>&1; then
+            gh release create installer --target "$GITHUB_SHA" --title "moonOS netinstall ISO" \
+              --notes "Netinstall ISO; it downloads ghcr.io/ammunoz/moonos:latest during installation. See the README for verification."
+          fi
+          gh release upload installer "$OUT_ISO" "$OUT_ISO.sha256" "$OUT_ISO.bundle" --clobber

@@ -50,6 +50,36 @@ first seven characters of the commit:
 
 Only a default-branch build moves `latest`.
 
+## Netinstall ISO
+
+`.github/workflows/iso.yml` is run by hand (**Actions → netinstall-iso → Run
+workflow**). It downloads Fedora's Everything netinstall ISO for the given
+release, checks it against Fedora's signed checksum file, injects a kickstart
+from `installer/` with `mkksiso`, signs the result with `SIGNING_SECRET` and
+uploads it to the `installer` release, replacing the previous one. Run it
+after each Fedora major release.
+
+There are two kickstarts while the native `bootc` kickstart command is being
+evaluated:
+
+| Variant | Kickstart | Published as |
+|---|---|---|
+| `ostreecontainer` (default) | `installer/moonos-ostreecontainer.ks` | `moonos-netinstall.iso` |
+| `bootc` | `installer/moonos-bootc.ks` | `moonos-netinstall-bootc.iso` |
+
+Before the `bootc` variant replaces the default, install it in a VM and check:
+
+1. `bootc status` shows the image the system tracks.
+2. `bootc switch` to an unsigned image (for example one pushed to a local
+   registry) is refused. Run the same check on the default variant as the
+   control. If the `bootc` variant accepts it, its updates are not signature
+   checked: keep the default.
+3. `restorecon -nRv /etc /var` reports nothing.
+4. The first boot reaches the greeter, the user created in Anaconda can log
+   in, and `initial-setup` does not start.
+
+Delete the losing kickstart once that is settled.
+
 ## Building locally
 
 ```bash

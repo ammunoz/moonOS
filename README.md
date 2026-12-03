@@ -192,10 +192,29 @@ The full tag list is in [documents/building.md](documents/building.md#published-
 
 ### 2. Install from an ISO
 
-If you build on Fedora Atomic, you can generate an offline ISO using the
-[instructions here](https://blue-build.org/how-to/generate-iso/). These ISOs
-cannot be distributed on GitHub for free due to their size, so for public
-projects something else has to be used for hosting.
+Download `moonos-netinstall.iso` from the
+[installer release](https://github.com/ammunoz/moonOS/releases/tag/installer)
+and write it to a USB stick. It is Fedora's own netinstall ISO with a moonOS
+kickstart added. It does not carry the image itself; Anaconda downloads
+`ghcr.io/ammunoz/moonos:latest` during the installation. That means:
+
+- **The installation needs internet**, and downloads a few GB. Wi-Fi can be
+  set up in Anaconda's *Network & Host Name* screen and works on most
+  hardware. If your network does not show up, use USB tethering from a phone
+  or a wired connection.
+- **You always get the current image**, so a broken build on install day
+  means a broken installation; installing again a day later gets the fix.
+
+Verify the download first, with the `cosign.pub` file from this repository:
+
+```bash
+sha256sum -c moonos-netinstall.iso.sha256
+cosign verify-blob --key cosign.pub --bundle moonos-netinstall.iso.bundle moonos-netinstall.iso
+```
+
+The pull during installation is not signature checked, because the installer
+has no copy of the key; the installed system is then switched to the signed
+image, so every update after that is.
 
 Anaconda creates the user account during the installation, so `initial-setup`
 has nothing left to do on the first boot.
