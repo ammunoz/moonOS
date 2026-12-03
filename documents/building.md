@@ -55,9 +55,10 @@ Only a default-branch build moves `latest`.
 `.github/workflows/iso.yml` is run by hand (**Actions → netinstall-iso → Run
 workflow**). It downloads Fedora's Everything netinstall ISO for the given
 release, checks it against Fedora's signed checksum file, injects a kickstart
-from `installer/` with `mkksiso`, signs the result with `SIGNING_SECRET` and
-uploads it to the `installer` release, replacing the previous one. Run it
-after each Fedora major release.
+from `installer/` with `mkksiso` in a privileged container that holds no
+secrets. A second, unprivileged job checks the ISO's hash, signs it with
+`SIGNING_SECRET` and uploads it to the `installer` release, replacing the
+previous one. Run it after each Fedora major release.
 
 There are two kickstarts while the native `bootc` kickstart command is being
 evaluated:
