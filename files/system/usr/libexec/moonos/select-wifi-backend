@@ -59,7 +59,7 @@ fi
 mkdir -p "${CONF_DIR}"
 cat > "${CONF_FILE}" <<EOF
 # Written by moonos-wifi-backend.service.
-[connection]
+[device]
 wifi.backend=${backend}
 EOF
 

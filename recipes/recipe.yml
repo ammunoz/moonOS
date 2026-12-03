@@ -112,6 +112,9 @@ modules:
         - polkit
         - systemd-pam
         - gnome-keyring
+        # unlocks the login keyring at login; greetd's PAM stack references
+        # it with "-", so without it the module is silently skipped
+        - gnome-keyring-pam
         - accountsservice
         # networking: iwd is picked automatically on Intel wireless cards
         - iwd
@@ -179,9 +182,14 @@ modules:
       - ln -sf /usr/bin/micro /usr/bin/rnano
       # point greetd at the Noctalia greeter, running as its own account
       - sed -i -e 's|^command = .*|command = "/usr/bin/noctalia-greeter-session"|' -e 's|^user = .*|user = "greeter"|' /etc/greetd/config.toml
-      # greetd needs a logind session for the greeter account; the shared
-      # system-auth stack leaves pam_systemd disabled by default
-      - grep -qE '^[[:space:]]*session[[:space:]]+required[[:space:]]+pam_systemd\.so' /etc/pam.d/greetd || printf 'session required pam_systemd.so\n' >> /etc/pam.d/greetd
+      # greetd ships its PAM stacks in /usr/lib/pam.d. The greeter's stack
+      # already opens a logind session (pam_systemd). Nothing may create
+      # /etc/pam.d/greetd: PAM prefers /etc/pam.d, so a partial file there
+      # would replace the whole vendor stack and break every login. These
+      # fail the build if a package update moves either assumption.
+      - test -f /usr/lib/pam.d/greetd-greeter && grep -q 'pam_systemd\.so' /usr/lib/pam.d/greetd-greeter
+      - test -f /usr/lib/pam.d/greetd && grep -qE '^auth[[:space:]]+substack[[:space:]]+system-auth' /usr/lib/pam.d/greetd
+      - test ! -e /etc/pam.d/greetd || grep -qE '^auth[[:space:]]+(substack|include)[[:space:]]+system-auth' /etc/pam.d/greetd
       # the wifi backend detection script has to be executable
       - chmod 0755 /usr/libexec/moonos/select-wifi-backend
       # the MOK enrolment helper is run by systemd as root
