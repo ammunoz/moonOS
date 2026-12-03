@@ -62,6 +62,11 @@ jobs:
       # the registry login writes the token to the docker config, so keep
       # that out of $HOME and in a directory the runner throws away
       DOCKER_CONFIG: /tmp/docker-config
+      # only builds of main (push, schedule, manual) are signed. Other runs
+      # still build and push, unsigned, so a PR image can be tested; the
+      # signing key never reaches them. Compare with == 'true' below: env
+      # values are strings, and 'false' is truthy.
+      SIGN_IMAGE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     strategy:
       fail-fast: false # stop GH from cancelling all matrix builds if one fails
       matrix:
@@ -92,7 +97,11 @@ jobs:
           # the repository is already checked out above
           skip_checkout: true
           recipe: ${{ matrix.recipe }}
-          cosign_private_key: ${{ secrets.SIGNING_SECRET }}
+          cosign_private_key: ${{ env.SIGN_IMAGE == 'true' && secrets.SIGNING_SECRET || '' }}
+          # with cosign.pub in the repository the CLI refuses to push without
+          # a key unless told not to sign. The non-empty value has to be the
+          # && branch: '' is falsy, so "cond && '' || x" always yields x.
+          build_opts: ${{ env.SIGN_IMAGE != 'true' && '--no-sign' || '' }}
           # publish to the GitHub container registry; the image name comes
           # from the recipe, so this is ghcr.io/ammunoz/moonos
           registry_token: ${{ github.token }}

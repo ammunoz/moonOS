@@ -5,8 +5,10 @@ Drop-in directories that BlueBuild modules read at build time.
 ```
 files/
 ├── dnf/
+│   ├── tailscale-repo.gpg        Tailscale's repository signing key
 │   ├── tailscale.repo            Tailscale's repository
 │   ├── terra.repo                the Terra repository definition
+│   ├── yazi-pubkey.gpg           the yazi COPR's signing key
 │   └── yazi.repo                 the COPR the yazi file manager comes from
 ├── system/                       copied into the image root
 │   ├── etc/

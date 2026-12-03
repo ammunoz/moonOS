@@ -16,4 +16,7 @@ type=rpm-md
 enabled=1
 gpgcheck=1
 repo_gpgcheck=0
+# Only yazi and resvg may come from this COPR; add any new package from it
+# here, or dnf fails the build.
+includepkgs=yazi,resvg
 gpgkey=https://download.copr.fedorainfracloud.org/results/lihaohong/yazi/pubkey.gpg

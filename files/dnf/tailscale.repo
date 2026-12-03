@@ -13,4 +13,6 @@ type=rpm
 repo_gpgcheck=1
 gpgcheck=1
 skip_if_unavailable=True
+# Only tailscale itself may come from this repository.
+includepkgs=tailscale
 gpgkey=https://pkgs.tailscale.com/stable/fedora/repo.gpg

@@ -61,10 +61,17 @@ modules:
           # Yazi, the file manager, from the unofficial COPR the yazi
           # documentation points at. Yazi is not packaged in Fedora.
           - yazi.repo
+      # Tailscale's and the COPR's keys are kept in files/dnf, so a
+      # compromised web server cannot swap the key along with the packages.
+      # Terra has one key per Fedora release, so it is still fetched for
+      # whichever release the base image is on.
       keys:
         - https://repos.fyralabs.com/terra%OS_VERSION%/key.asc
-        - https://pkgs.tailscale.com/stable/fedora/repo.gpg
-        - https://download.copr.fedorainfracloud.org/results/lihaohong/yazi/pubkey.gpg
+        # Tailscale Inc., 2596A99EAAB33821893C0A79458CA832957F5868
+        - tailscale-repo.gpg
+        # lihaohong_yazi COPR, FA32FC04C04FD33AE5924F4CBC2926706C3C5E76
+        # (expires 2030-03-27)
+        - yazi-pubkey.gpg
     install:
       packages:
         # terminal

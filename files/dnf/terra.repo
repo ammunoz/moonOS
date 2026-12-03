@@ -13,3 +13,7 @@ enabled=1
 gpgcheck=1
 repo_gpgcheck=0
 metadata_expire=6h
+# Only these packages may come from Terra; everything else, dependencies
+# included, comes from Fedora. A new Terra package has to be added here, or
+# dnf fails the build with "No match for argument".
+includepkgs=umbriel-nightly,xdg-desktop-portal-umbriel-nightly,noctalia-greeter,starship,zsh-autocomplete,luciole-nightly
