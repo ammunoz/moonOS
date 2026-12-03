@@ -16,4 +16,9 @@ metadata_expire=6h
 # Only these packages may come from Terra; everything else, dependencies
 # included, comes from Fedora. A new Terra package has to be added here, or
 # dnf fails the build with "No match for argument".
-includepkgs=umbriel-nightly,xdg-desktop-portal-umbriel-nightly,noctalia-greeter,starship,zsh-autocomplete,luciole-nightly
+#
+# openrazer and openrazer-daemon come from here too. Their kernel module
+# (openrazer-kmod) comes from the akmods bundle the akmods module installs
+# first; leaving akmod-openrazer and kmod-openrazer off this list makes
+# sure Terra's copies never stand in for it.
+includepkgs=umbriel-nightly,xdg-desktop-portal-umbriel-nightly,noctalia-greeter,starship,zsh-autocomplete,luciole-nightly,openrazer-daemon,openrazer
