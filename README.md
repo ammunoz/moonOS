@@ -261,16 +261,13 @@ file from this repository:
 cosign verify --key cosign.pub ghcr.io/ammunoz/moonos:latest
 ```
 
-Only builds of `main` are signed; `pr-*` images are not. Each signed image
-also carries a CycloneDX software bill of materials, attested with the same
-key:
+Only builds of `main` are signed; `pr-*` images are not.
 
-```bash
-cosign verify-attestation --key cosign.pub --type cyclonedx ghcr.io/ammunoz/moonos:latest
-```
-
-The package changes of each build against the previous one are in the
-build's job summary on GitHub Actions (artifact `package-diff`).
+Each signed build also publishes two artifacts on its GitHub Actions run:
+`sbom.cdx.json`, a CycloneDX software bill of materials (every package and
+version, readable by scanners such as Trivy or Grype), and `package-diff`,
+the package changes against the previous image, which also appear in the
+run's summary.
 
 ## Passwords and the keyring
 
