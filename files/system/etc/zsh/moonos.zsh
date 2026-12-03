@@ -28,6 +28,19 @@ fi
 #
 # It replaces zsh's own completion setup, so it must not be combined with
 # a compinit call.
-if [[ -r /usr/share/zsh-autocomplete/zsh-autocomplete.plugin.zsh ]]; then
-	source /usr/share/zsh-autocomplete/zsh-autocomplete.plugin.zsh
+#
+# zsh-autocomplete 26.08 autoloads its async helper from the z-async folder
+# inside the plugin, and Terra's package has shipped without it: every
+# completion then prints "z-async: function definition file not found".
+# Load the plugin only when the helper is there (or when a release no longer
+# uses that folder); otherwise zsh's own Tab completion stays in place.
+_moonos_ac=/usr/share/zsh-autocomplete
+if [[ -r $_moonos_ac/zsh-autocomplete.plugin.zsh ]] &&
+	{ [[ -r $_moonos_ac/z-async/z-async ]] ||
+		[[ ! -r $_moonos_ac/Functions/Init/.autocomplete__async ]] ||
+		[[ "$(<$_moonos_ac/Functions/Init/.autocomplete__async)" != *'~autocomplete/z-async'* ]] }; then
+	source $_moonos_ac/zsh-autocomplete.plugin.zsh
+else
+	autoload -Uz compinit && compinit
 fi
+unset _moonos_ac

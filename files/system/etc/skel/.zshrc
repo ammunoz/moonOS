@@ -7,6 +7,8 @@
 #
 # Note that there is no compinit call here: the type-ahead completion
 # takes over zsh's completion system, and the two do not go together.
+# When the type-ahead plugin cannot load, /etc/zsh/moonos.zsh runs compinit
+# itself.
 
 # History shared between the sessions of one user.
 setopt SHARE_HISTORY
