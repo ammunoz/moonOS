@@ -283,18 +283,15 @@ modules:
       - scope: user # user flatpaks, installed for each user on their first login
         repo:
           title: Flathub (user)
+        # Everything else is an optional bundle (`moon install <bundle>`,
+        # lists in files/system/usr/share/moonos/bundles). Keep defaults.list
+        # there in step with these lists; CI checks it. The module never
+        # uninstalls apps dropped from this list, so existing accounts keep
+        # them.
         install:
           - com.bitwarden.desktop
-          - com.discordapp.Discord
-          - com.heroicgameslauncher.hgl
-          - com.obsproject.Studio
-          - com.spotify.Client
-          - com.valvesoftware.Steam
-          - eu.betterbird.Betterbird
           - io.gitlab.librewolf-community
           - io.mpv.Mpv
-          - org.kde.krita
           - org.libreoffice.LibreOffice
-          - us.zoom.Zoom
 
   - type: signing # this sets up the proper policy & signing files for signed images to work fully

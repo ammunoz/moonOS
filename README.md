@@ -24,7 +24,9 @@ The image is published to `ghcr.io/ammunoz/moonos`.
 | Desktop extras | `file-roller` (archives), `pavucontrol` (audio mixer), `seahorse` (Passwords and Keys), `ddcutil` (external monitor brightness) |
 | Preview tools | `poppler-utils` (PDF), `ImageMagick` (fonts, HEIC, JXL), `ffmpeg-free` (video), `resvg` (SVG) |
 | Flatpaks (system) | Flatseal, Calculator, Document Viewer, Image Viewer |
-| Flatpaks (user) | Betterbird, Bitwarden, Discord, Heroic, Krita, LibreOffice, LibreWolf, mpv, OBS Studio, Spotify, Steam, Zoom |
+| Flatpaks (user) | Bitwarden, LibreOffice, LibreWolf, mpv |
+| App bundles | gaming, creative, media, comms, rip — installed on request with `moon install` |
+| Desktop apps | Luciole (file picker and file manager), printer setup, network connection editor |
 | Replaced | `nano` and `vim` with `micro`; `firefox` with the LibreWolf Flatpak |
 
 `EDITOR`, `VISUAL` and `GIT_EDITOR` are set to `micro` for both systemd
@@ -40,8 +42,30 @@ Flatpaks are installed in two passes:
 | system | during boot, once, for every user |
 | user | on the **first login** of each user |
 
-The browser (LibreWolf), Steam, OBS Studio, Discord and the rest are user
-scope, so they arrive after you log in the first time — not at first boot.
+The browser (LibreWolf), Bitwarden, mpv and LibreOffice are user scope, so
+they arrive after you log in the first time — not at first boot.
+
+## App bundles
+
+Everything else comes in optional bundles of Flathub apps, installed for
+your account only:
+
+| Bundle | Apps |
+|---|---|
+| `gaming` | Steam, Heroic, MangoHud, Moonlight |
+| `creative` | Krita, Blender, Kdenlive |
+| `media` | OBS Studio, Spotify |
+| `comms` | Discord, Zoom, Betterbird |
+| `rip` | fre:ac, HandBrake |
+
+```sh
+moon bundles          # list them; * marks what is installed
+moon install gaming
+moon remove gaming    # keeps apps the defaults or another bundle list
+moon install all -y   # every bundle, without asking
+```
+
+Accounts created before bundles existed keep the apps they already had.
 
 ## The terminal and the file manager
 
@@ -264,6 +288,7 @@ make sure the **Login** keyring is the default:
 | `moon firewall <service>` | open a firewalld service, for example `kdeconnect`, after asking |
 | `moon chsh [shell]` | make zsh (or another shell) the login shell |
 | `moon flatpaks` | install the default Flatpaks now instead of at the next login |
+| `moon bundles`, `moon install <bundle>`, `moon remove <bundle>` | optional app bundles, see [App bundles](#app-bundles) |
 | `moon defaults` | drop your own default-application choices so the moonOS ones apply again |
 
 The recipes live in `/usr/share/moonos/just/` and run with

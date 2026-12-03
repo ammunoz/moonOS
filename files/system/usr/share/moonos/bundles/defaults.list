@@ -1,0 +1,11 @@
+# Not a bundle: the Flatpaks the recipe installs for everyone (system and
+# user scope). `moon remove` never removes these. scripts/check-bundles.py
+# fails CI when this list and recipes/recipe.yml disagree.
+com.github.tchx84.Flatseal
+org.gnome.Calculator
+org.gnome.Evince
+org.gnome.Loupe
+com.bitwarden.desktop
+io.gitlab.librewolf-community
+io.mpv.Mpv
+org.libreoffice.LibreOffice

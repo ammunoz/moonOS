@@ -39,6 +39,11 @@ jobs:
       - name: Validate recipe
         run: bluebuild validate recipes/recipe.yml
 
+      # the moon bundles must not overlap each other or the default
+      # Flatpaks, or `moon remove` would take away apps another list wants
+      - name: Check app bundles
+        run: python3 scripts/check-bundles.py
+
   bluebuild:
     name: Build Custom Image
     runs-on: ubuntu-latest

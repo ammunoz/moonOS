@@ -8,4 +8,5 @@ _default:
 
 import "account.just"
 import "system.just"
+import "bundles.just"
 import "config.just"

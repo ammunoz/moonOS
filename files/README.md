@@ -108,7 +108,8 @@ Two things to know:
 | `usr/libexec/moonos/update-notify` | notifies once per staged update; run hourly by `moonos-update-notify.timer` |
 | `usr/share/applications/moonos-micro.desktop` | micro, in a kitty window; neither micro nor yazi ships a desktop file |
 | `usr/share/applications/moonos-yazi.desktop` | yazi, in a kitty window; also the handler for folders |
-| `usr/share/moonos/just/` | the `moon` recipes: account, system and config |
+| `usr/share/moonos/bundles/` | the app bundle lists `moon install` reads; `defaults.list` mirrors the recipe's default Flatpaks |
+| `usr/share/moonos/just/` | the `moon` recipes: account, system, bundles and config |
 | `usr/share/moonos/starship.toml` | the prompt theme; used unless the account has a `~/.config/starship.toml` |
 
 The `environment.d` files are the important ones — they are what covers a terminal

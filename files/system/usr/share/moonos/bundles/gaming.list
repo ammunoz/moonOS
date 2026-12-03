@@ -1,0 +1,10 @@
+# Games: Steam, Heroic (Epic, GOG, Amazon), the MangoHud overlay and
+# Moonlight game streaming.
+com.valvesoftware.Steam
+com.heroicgameslauncher.hgl
+# MangoHud is a Vulkan layer extension, and only loads when its branch
+# matches the Steam Flatpak's freedesktop runtime (26.08 as of 2026-12). If
+# Steam moves to a new runtime, move this branch with it, or the overlay
+# silently does nothing.
+org.freedesktop.Platform.VulkanLayer.MangoHud//26.08
+com.moonlight_stream.Moonlight
