@@ -1,0 +1,17 @@
+# moonOS defaults for every account, new and existing.
+#
+# Noctalia loads $XDG_CONFIG_DIRS/noctalia/*.toml before the user's own
+# ~/.config/noctalia/*.toml and the GUI's settings.toml, so anything the
+# user sets still wins. These are defaults, not overrides.
+
+# DDC/CI brightness for external monitors. The shell drives laptop panels
+# through the kernel backlight interface and only needs this for monitors
+# that do not expose one.
+[brightness]
+enable_ddcutil = true
+
+# No other polkit agent runs on moonOS. Without one, password prompts from
+# NetworkManager, pkexec and the greeter's appearance sync have nowhere to
+# appear.
+[shell]
+polkit_agent = true

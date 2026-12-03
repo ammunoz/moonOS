@@ -151,6 +151,24 @@ modules:
         - ddcutil
         # JSON processor
         - jq
+        # udev rules that let the Steam Flatpak reach controllers and VR
+        # headsets (Steam Input). In Fedora proper since March 2025.
+        - steam-devices
+        # the GUI file manager, and the file picker Umbriel's portal config
+        # prefers (luciole;gtk). From Terra.
+        - luciole-nightly
+        # Trash and network locations in Luciole
+        - gvfs
+        # notify-send, for the "update ready" notification
+        - libnotify
+        # X11 apps (Steam, Zoom) and the moon helper. Both are in the base
+        # image already; listed so the image does not depend on that.
+        - xorg-x11-server-Xwayland
+        - just
+        # CUPS runs, but nothing else on the image configures a printer
+        - system-config-printer
+        # VPN and 802.1X setups the shell's network panel cannot handle
+        - nm-connection-editor
     remove:
       packages:
         # the browser ships as a user flatpak instead
@@ -215,6 +233,9 @@ modules:
       # show up at boot
       - test -x /usr/bin/noctalia-greeter-session
       - test -x /usr/bin/noctalia-greeter-apply-appearance
+      # 92-cursor.conf names this theme; without it the cursor falls back
+      # to whatever each toolkit picks
+      - test -d /usr/share/icons/Adwaita/cursors
       # the Terra starship package ships no shell completions
       - mkdir -p /usr/share/zsh/site-functions && starship completions zsh > /usr/share/zsh/site-functions/_starship
 
@@ -227,6 +248,8 @@ modules:
         - moonos-greeter-setup.service
         - moonos-akmods-key.service
         - power-profiles-daemon.service
+        # refreshes the firmware metadata, so fwupd can offer updates
+        - fwupd-refresh.timer
 
   # Fonts. The base image already ships the default font set, these two are
   # for the shell: JetBrains Mono is a Nerd Font and carries the symbol

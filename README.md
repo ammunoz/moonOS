@@ -265,7 +265,8 @@ make sure the **Login** keyring is the default:
 | Default applications | `/etc/xdg/mimeapps.list` — which application opens which file type |
 | Default terminal | `/etc/xdg/xdg-terminals.list` — kitty, for applications that ask `xdg-terminal-exec` |
 | File manager | `/etc/skel/.config/yazi/` — copied into every new account, and overridden by the user's own config |
-| Shell defaults | `/etc/skel/.config/noctalia/00-moonos.toml` — copied into every new account, and overridden by the user's own config |
+| Shell defaults | `/etc/xdg/noctalia/00-moonos.toml` — DDC/CI brightness and the polkit agent, for every account; the user's own config and the settings UI override it |
+| Cursor | `/usr/lib/environment.d/92-cursor.conf` — Adwaita, size 24 |
 | Noctalia shell | `~/.config/noctalia/config.toml` — the shell reads every `*.toml` in that directory |
 | Noctalia state | `~/.local/state/noctalia/settings.toml` — written by the settings UI, do not edit by hand |
 | Wi-Fi backend | `/etc/NetworkManager/conf.d/99-wifi-backend.conf` — written at boot by `moonos-wifi-backend.service` |

@@ -15,8 +15,6 @@ files/
 │   │   │   └── terminal.sh
 │   │   ├── skel/
 │   │   │   ├── .config/
-│   │   │   │   ├── noctalia/
-│   │   │   │   │   └── 00-moonos.toml
 │   │   │   │   └── yazi/
 │   │   │   │       ├── theme.toml
 │   │   │   │       └── yazi.toml
@@ -25,6 +23,8 @@ files/
 │   │   │   ├── kitty/
 │   │   │   │   └── kitty.conf
 │   │   │   ├── mimeapps.list
+│   │   │   ├── noctalia/
+│   │   │   │   └── 00-moonos.toml
 │   │   │   ├── umbriel/
 │   │   │   │   └── config.toml
 │   │   │   └── xdg-terminals.list
@@ -34,6 +34,7 @@ files/
 │       ├── lib/
 │       │   ├── environment.d/
 │       │   │   ├── 90-micro-editor.conf
+│       │   │   ├── 92-cursor.conf
 │       │   │   └── 95-terminal.conf
 │       │   ├── sysusers.d/
 │       │   │   └── noctalia-greeter.conf
@@ -86,15 +87,16 @@ Two things to know:
 |---|---|
 | `etc/profile.d/micro.sh` | sets `EDITOR`/`VISUAL`/`GIT_EDITOR` to `micro` for login shells |
 | `etc/profile.d/terminal.sh` | sets `TERMINAL=kitty` for login shells |
-| `etc/skel/.config/noctalia/00-moonos.toml` | Noctalia defaults copied into every new account: DDC/CI brightness for external monitors |
 | `etc/skel/.config/yazi/` | the yazi defaults copied into every new account: a wider preview pane, micro as the editor, *Open in a new window* |
 | `etc/skel/.zshrc` | zsh defaults copied into every new account: the history settings |
 | `etc/xdg/kitty/kitty.conf` | system-wide kitty configuration: the Nerd Font, the Nord colours, the `icat` kitten |
 | `etc/xdg/mimeapps.list` | which application opens which file type |
+| `etc/xdg/noctalia/00-moonos.toml` | Noctalia defaults for every account: DDC/CI brightness for external monitors, the polkit agent |
 | `etc/xdg/umbriel/config.toml` | system-wide Umbriel configuration: starts Noctalia, appearance, `kitty` on `Mod+Return` |
 | `etc/xdg/xdg-terminals.list` | kitty, for applications that ask `xdg-terminal-exec` for a terminal |
 | `etc/zsh/moonos.zsh` | the starship prompt and the type-ahead completion, for every account |
 | `usr/lib/environment.d/90-micro-editor.conf` | sets `EDITOR`/`VISUAL`/`GIT_EDITOR` to `micro` for systemd services and user sessions |
+| `usr/lib/environment.d/92-cursor.conf` | sets `XCURSOR_THEME=Adwaita` and `XCURSOR_SIZE=24` for systemd services and user sessions |
 | `usr/lib/environment.d/95-terminal.conf` | sets `TERMINAL=kitty` and names the system Flatpak exports for systemd services and user sessions |
 | `usr/lib/sysusers.d/noctalia-greeter.conf` | creates the `greeter` account the Noctalia greeter runs as |
 | `usr/lib/tmpfiles.d/noctalia-greeter.conf` | creates `/var/lib/noctalia-greeter`, owned by `greeter` |
@@ -104,7 +106,7 @@ Two things to know:
 | `usr/share/applications/moonos-yazi.desktop` | yazi, in a kitty window; also the handler for folders |
 | `usr/share/moonos/starship.toml` | the prompt theme; used unless the account has a `~/.config/starship.toml` |
 
-The `environment.d` file is the important one — it is what covers a terminal
+The `environment.d` files are the important ones — they are what covers a terminal
 opened from the graphical session, where `/etc/profile.d` is never sourced.
 
 ### Why the yazi configuration is in `skel`
