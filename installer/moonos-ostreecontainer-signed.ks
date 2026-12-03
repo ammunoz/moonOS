@@ -1,8 +1,9 @@
 # moonOS netinstall kickstart, variant A with a verified pull. EXPERIMENTAL.
 #
 # Same as moonos-ostreecontainer.ks, except the image Anaconda pulls during
-# installation is checked against the moonOS signing key. Not shipped yet:
-# it replaces moonos-ostreecontainer.ks only after a VM test shows that
+# installation is checked against the moonOS signing key. Built on request as
+# moonos-netinstall-signed.iso, but not the default yet: it replaces
+# moonos-ostreecontainer.ks only after a VM test shows that
 #   1. an install from :latest succeeds, and
 #   2. an install pointed at an unsigned tag (a PR build) fails.
 #

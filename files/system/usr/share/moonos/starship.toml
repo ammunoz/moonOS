@@ -9,7 +9,7 @@
 # The colours are the Nord palette the kitty configuration uses, and the
 # symbols come from the Nerd Font kitty uses (Monaspace Neon NF).
 
-format = """$directory$git_branch$git_status$cmd_duration$line_break$character"""
+format = """$directory$git_branch$git_status$cmd_duration$status$line_break$character"""
 
 add_newline = false
 command_timeout = 1000

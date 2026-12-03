@@ -56,9 +56,14 @@ files/
 │           └── moonos/
 │               └── starship.toml
 └── systemd/
-    └── system/
-        ├── moonos-akmods-key.service
-        └── moonos-greeter-setup.service
+    ├── system/
+    │   ├── bootc-fetch-apply-updates.service.d/
+    │   │   └── moonos.conf
+    │   ├── moonos-akmods-key.service
+    │   └── moonos-greeter-setup.service
+    └── user/
+        ├── moonos-update-notify.service
+        └── moonos-update-notify.timer
 ```
 
 ## `files/system/` — copied into the image
@@ -104,7 +109,7 @@ Two things to know:
 | `usr/lib/NetworkManager/conf.d/50-moonos-iwd.conf` | makes iwd NetworkManager's Wi-Fi backend |
 | `usr/lib/environment.d/90-micro-editor.conf` | sets `EDITOR`/`VISUAL`/`GIT_EDITOR` to `micro` for systemd services and user sessions |
 | `usr/lib/environment.d/92-cursor.conf` | sets `XCURSOR_THEME=Adwaita` and `XCURSOR_SIZE=24` for systemd services and user sessions |
-| `usr/lib/environment.d/95-terminal.conf` | sets `TERMINAL=kitty` and names the system Flatpak exports for systemd services and user sessions |
+| `usr/lib/environment.d/95-terminal.conf` | sets `TERMINAL=kitty` for systemd services and user sessions (the Flatpak exports come from flatpak's own environment generator) |
 | `usr/lib/sysctl.d/60-moonos.conf` | `ptrace` limited to children, `kexec` disabled |
 | `usr/lib/sysusers.d/noctalia-greeter.conf` | creates the `greeter` account the Noctalia greeter runs as |
 | `usr/lib/tmpfiles.d/moonos-wifi.conf` | removes the Wi-Fi backend file older builds wrote to `/etc`, so iwd applies on upgraded systems |
@@ -170,39 +175,12 @@ listed under `system.enabled` / `user.enabled`.
 |---|---|
 | `moonos-akmods-key.service` | enrols the kernel module signing key in the MOK on first boot |
 | `moonos-greeter-setup.service` | creates the Noctalia greeter's state before greetd starts |
+| `bootc-fetch-apply-updates.service.d/moonos.conf` | keeps the base image's update timer to downloading and staging updates, so it never reboots a running desktop |
+| `moonos-update-notify.service`, `.timer` (user) | tells the user once per staged update that a reboot applies it; runs hourly |
 
-## `files/scripts/` — run at build time
+## Build-time commands
 
-Shell scripts placed here are run by the
-[`script` module](https://blue-build.org/reference/modules/script/).
-
-```
-files/
-└── scripts/
-    └── setup.sh
-```
-
-Enable it in `recipes/recipe.yml`:
-
-```yaml
-modules:
-  - type: script
-    scripts:
-      - setup.sh
-```
-
-Scripts must end in `.sh`, start with a shebang, and set `set -euo pipefail`
-immediately after it so that a failure fails the build.
-
-For one-liners, the same module takes `snippets:`, which each run in their
-own `/bin/sh` subshell with `set -eu`:
-
-```yaml
-modules:
-  - type: script
-    snippets:
-      - ln -sf /usr/bin/micro /usr/bin/nano
-```
-
-The `files` module runs before the `script` module in the recipe, so a script
-can `chmod` something the `files` module dropped in.
+There is no `files/scripts/` directory: the recipe's `script` modules only use
+`snippets:`, which each run in their own `/bin/sh` subshell with `set -eu`.
+The `files` module runs before them, so a snippet can check or adjust what it
+dropped in.

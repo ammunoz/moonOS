@@ -8,9 +8,9 @@ dispatches all trigger a build.
 Two jobs are defined:
 
 - **Validate Recipe** runs `bluebuild validate recipes/recipe.yml`, which
-  checks the recipe against the published JSON schema. It runs in parallel
-  with the build rather than in front of it, and the daily schedule skips
-  it — so a scheduled build runs the build job alone.
+  checks the recipe against the published JSON schema. It runs on every
+  trigger, the daily schedule included, in parallel with the build rather
+  than in front of it.
 - **Build Custom Image** first checks that the base image and the
   kernel-module bundle are built for the same kernel, then builds the image
   and pushes it.
@@ -60,13 +60,22 @@ secrets. A second, unprivileged job checks the ISO's hash, signs it with
 `SIGNING_SECRET` and uploads it to the `installer` release, replacing the
 previous one. Run it after each Fedora major release.
 
-There are two kickstarts while the native `bootc` kickstart command is being
-evaluated:
+There are three kickstarts: the default, one for evaluating the native `bootc`
+kickstart command, and an experimental one that checks the image signature
+during installation:
 
 | Variant | Kickstart | Published as |
 |---|---|---|
 | `ostreecontainer` (default) | `installer/moonos-ostreecontainer.ks` | `moonos-netinstall.iso` |
 | `bootc` | `installer/moonos-bootc.ks` | `moonos-netinstall-bootc.iso` |
+| `ostreecontainer-signed` (experimental) | `installer/moonos-ostreecontainer-signed.ks` | `moonos-netinstall-signed.iso` |
+
+The default installer pulls the image without checking its signature. The
+`ostreecontainer-signed` variant writes the moonOS public key and a container
+signature policy into the installer environment before the pull (`%pre`), so
+a modified or unsigned image is refused. It replaces the default once a VM test
+shows that an install from `:latest` succeeds and an install pointed at an
+unsigned tag (a PR build) fails, as its header describes.
 
 Before the `bootc` variant replaces the default, install it in a VM and check:
 

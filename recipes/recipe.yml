@@ -249,6 +249,9 @@ modules:
       - grep -qx 'wifi.backend=iwd' /usr/lib/NetworkManager/conf.d/50-moonos-iwd.conf
       # the shell's power-profile widget needs the PowerProfiles service
       - test -f /usr/lib/systemd/system/tuned-ppd.service
+      # 95-terminal.conf no longer sets XDG_DATA_DIRS: flatpak's own generator
+      # adds the Flatpak exports to the session environment
+      - test -x /usr/lib/systemd/user-environment-generators/60-flatpak
       # moonos.zsh sources fzf's key bindings from here
       - test -r /usr/share/fzf/shell/key-bindings.zsh
       # zsh-autocomplete without its z-async helper prints errors on every

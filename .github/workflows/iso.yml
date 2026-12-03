@@ -15,11 +15,14 @@ on:
       variant:
         description: >-
           Kickstart to inject. ostreecontainer publishes moonos-netinstall.iso;
-          bootc publishes moonos-netinstall-bootc.iso for evaluation
+          bootc publishes moonos-netinstall-bootc.iso for evaluation;
+          ostreecontainer-signed (experimental, checks the image signature
+          during installation) publishes moonos-netinstall-signed.iso
         type: choice
         options:
           - ostreecontainer
           - bootc
+          - ostreecontainer-signed
         default: ostreecontainer
 concurrency:
   group: ${{ github.workflow }}
@@ -82,7 +85,11 @@ jobs:
           # started, so a loop device the kernel adds later has no node here;
           # make sure enough exist for losetup --find
           for i in $(seq 0 31); do [ -e "/dev/loop$i" ] || mknod "/dev/loop$i" b 7 "$i"; done
-          if [ "$VARIANT" = bootc ]; then out=moonos-netinstall-bootc.iso; else out=moonos-netinstall.iso; fi
+          case "$VARIANT" in
+            bootc) out=moonos-netinstall-bootc.iso ;;
+            ostreecontainer-signed) out=moonos-netinstall-signed.iso ;;
+            *) out=moonos-netinstall.iso ;;
+          esac
           mkksiso --ks "installer/moonos-${VARIANT}.ks" -V moonOS-netinstall "$SOURCE_ISO" "$out"
           ls -lh "$out"
           echo "name=$out" >> "$GITHUB_OUTPUT"
@@ -120,7 +127,7 @@ jobs:
       - name: Check the ISO is the one the build job made
         run: |
           set -euo pipefail
-          case "$ISO" in (moonos-netinstall.iso|moonos-netinstall-bootc.iso) ;; (*) echo "unexpected ISO name: $ISO"; exit 1;; esac
+          case "$ISO" in (moonos-netinstall.iso|moonos-netinstall-bootc.iso|moonos-netinstall-signed.iso) ;; (*) echo "unexpected ISO name: $ISO"; exit 1;; esac
           case "$ISO_SHA256" in (*[!0-9a-f]*|'') echo "bad ISO_SHA256"; exit 1;; esac
           [ "${#ISO_SHA256}" -eq 64 ] || { echo "bad ISO_SHA256"; exit 1; }
           echo "$ISO_SHA256  $ISO" > "$ISO.sha256"
