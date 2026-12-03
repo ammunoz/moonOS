@@ -205,8 +205,10 @@ modules:
       # keep nano and rnano working, pointing at micro
       - ln -sf /usr/bin/micro /usr/bin/nano
       - ln -sf /usr/bin/micro /usr/bin/rnano
-      # point greetd at the Noctalia greeter, running as its own account
-      - sed -i -e 's|^command = .*|command = "/usr/bin/noctalia-greeter-session"|' -e 's|^user = .*|user = "greeter"|' /etc/greetd/config.toml
+      # greetd runs the Noctalia greeter: the files module replaced Fedora's
+      # /etc/greetd/config.toml with the moonOS one
+      - grep -q '^command = "/usr/bin/noctalia-greeter-session"' /etc/greetd/config.toml
+      - grep -q '^user = "greeter"' /etc/greetd/config.toml
       # greetd ships its PAM stacks in /usr/lib/pam.d. The greeter's stack
       # already opens a logind session (pam_systemd). Nothing may create
       # /etc/pam.d/greetd: PAM prefers /etc/pam.d, so a partial file there
@@ -216,11 +218,11 @@ modules:
       - test -f /usr/lib/pam.d/greetd && grep -qE '^auth[[:space:]]+substack[[:space:]]+system-auth' /usr/lib/pam.d/greetd
       - test ! -e /etc/pam.d/greetd || grep -qE '^auth[[:space:]]+(substack|include)[[:space:]]+system-auth' /etc/pam.d/greetd
       # the MOK enrolment helper is run by systemd as root
-      - chmod 0755 /usr/libexec/moonos/enroll-akmods-key
+      - test -x /usr/libexec/moonos/enroll-akmods-key
       # the staged-update notification runs in every user session
-      - chmod 0755 /usr/libexec/moonos/update-notify
+      - test -x /usr/libexec/moonos/update-notify
       # the moon helper
-      - chmod 0755 /usr/bin/moon
+      - test -x /usr/bin/moon
       # the desktop database has to know about the entries the files module
       # dropped in, or xdg-mime does not see them
       - update-desktop-database /usr/share/applications
@@ -231,11 +233,8 @@ modules:
       # it and not only the ones created after the image was built
       - grep -q '^source /etc/zsh/moonos.zsh$' /etc/zshrc || printf '\nsource /etc/zsh/moonos.zsh\n' >> /etc/zshrc
       # zsh is the login shell for new accounts
-      - sed -i 's|^SHELL=.*|SHELL=/bin/zsh|' /etc/default/useradd
-      # the sed edits above do nothing when a package update changes the
-      # files they target, so check they took and fail the build otherwise
-      - grep -q '^command = "/usr/bin/noctalia-greeter-session"' /etc/greetd/config.toml
-      - grep -q '^user = "greeter"' /etc/greetd/config.toml
+      - useradd -D -s /bin/zsh
+      # check the useradd default took, and fail the build otherwise
       - grep -q '^SHELL=/bin/zsh' /etc/default/useradd
       # greetd starts this, and moonos-greeter-setup.service only runs when
       # the second one exists, so a renamed binary would otherwise only

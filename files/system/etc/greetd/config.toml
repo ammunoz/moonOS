@@ -1,0 +1,12 @@
+# The moonOS greetd configuration. It replaces the file Fedora's greetd
+# package ships, instead of editing it at build time. It stays at this path
+# because noctalia-greeter-apply-appearance reads it too, to find the
+# greeter's account.
+
+[terminal]
+vt = 1
+
+# the Noctalia greeter, running as its own account (sysusers.d)
+[default_session]
+command = "/usr/bin/noctalia-greeter-session"
+user = "greeter"

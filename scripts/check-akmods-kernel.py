@@ -12,6 +12,8 @@ bundle moves on.
 This check runs before the image build so that a mismatch stops the build
 instead of producing an image that is missing its kernel modules.
 
+Needs PyYAML, which the GitHub runner image ships.
+
 Exits 0 when the kernels match, 1 otherwise.
 """
 
@@ -21,6 +23,8 @@ import re
 import sys
 import urllib.error
 import urllib.request
+
+import yaml
 
 MANIFEST_ACCEPT = ", ".join(
     [
@@ -128,34 +132,29 @@ def kernel_key(kernel):
     return tuple(int(part) for part in re.findall(r"\d+", release))
 
 
-def recipe_value(path, key):
+def load_recipe(path):
     with open(path, encoding="utf-8") as handle:
-        for line in handle:
-            if line.startswith(key + ":"):
-                return line.split(":", 1)[1].strip().strip("\"'")
-    return None
+        recipe = yaml.safe_load(handle)
+    if not isinstance(recipe, dict):
+        fail(f"{path} is not a YAML mapping")
+    return recipe
 
 
-def akmods_base(path):
+def akmods_base(recipe):
     """The `base:` of the akmods module, which selects the bundle flavour."""
-    base = "main"
-    in_akmods = False
-    with open(path, encoding="utf-8") as handle:
-        for line in handle:
-            stripped = line.strip()
-            if stripped.startswith("- type:"):
-                in_akmods = stripped.split(":", 1)[1].strip() == "akmods"
-            elif in_akmods and stripped.startswith("base:"):
-                base = stripped.split(":", 1)[1].strip().strip("\"'")
-    return base
+    for module in recipe.get("modules") or []:
+        if isinstance(module, dict) and module.get("type") == "akmods":
+            return str(module.get("base") or "main")
+    return "main"
 
 
 def main():
     if not RECIPE.is_file():
         fail(f"{RECIPE} not found")
 
-    base_image = recipe_value(RECIPE, "base-image")
-    image_version = recipe_value(RECIPE, "image-version")
+    recipe = load_recipe(RECIPE)
+    base_image = recipe.get("base-image")
+    image_version = recipe.get("image-version")
     if not base_image or not image_version:
         fail("could not read base-image and image-version from the recipe")
 
@@ -177,7 +176,7 @@ def main():
             f"{VERSION_LABEL} label"
         )
 
-    flavour = akmods_base(RECIPE)
+    flavour = akmods_base(recipe)
     bundle_ref = f"{AKMODS_REPOSITORY}:{flavour}-{major}"
     print(f"akmods bundle: {bundle_ref}")
 

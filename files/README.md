@@ -16,6 +16,8 @@ files/
 │   │   ├── fonts/
 │   │   │   └── conf.d/
 │   │   │       └── 50-moonos-fonts.conf
+│   │   ├── greetd/
+│   │   │   └── config.toml
 │   │   ├── profile.d/
 │   │   │   ├── micro.sh
 │   │   │   └── terminal.sh
@@ -99,6 +101,7 @@ Two things to know:
 | `etc/ssh/sshd_config.d/50-moonos.conf` | if sshd is enabled: keys only, no root login |
 | `etc/dconf/db/local.d/00-moonos-fonts` | the GTK interface and monospace fonts; compiled by `dconf update` in the recipe |
 | `etc/fonts/conf.d/50-moonos-fonts.conf` | Mona Sans and Monaspace Neon NF as the fontconfig `sans-serif` and `monospace` defaults |
+| `etc/greetd/config.toml` | replaces Fedora's greetd configuration: the Noctalia greeter on VT 1, as the `greeter` account. It stays in `/etc` because `noctalia-greeter-apply-appearance` reads it too. Being a whole file, it does not pick up settings a newer greetd package adds; and like any `/etc` file, a local edit survives image updates instead of being replaced |
 | `etc/skel/.zshrc` | zsh defaults copied into every new account: the history settings |
 | `etc/xdg/kitty/kitty.conf` | system-wide kitty configuration: Monaspace Neon NF, the Nord colours, the `icat` kitten |
 | `etc/xdg/mimeapps.list` | which application opens which file type |

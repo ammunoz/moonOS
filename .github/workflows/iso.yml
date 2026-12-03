@@ -32,7 +32,8 @@ jobs:
     name: Build netinstall ISO
     runs-on: ubuntu-latest
     container:
-      image: registry.fedoraproject.org/fedora:latest
+      # pinned by digest; Renovate updates it
+      image: registry.fedoraproject.org/fedora:latest@sha256:e61010c2e5b14f0805903f20f7f91d336c1a9fd9ecd064b9bc0821a4f2e968e3
       # mkksiso rebuilds the UEFI boot image with mkefiboot, which attaches a
       # loop device; an unprivileged container has none. This job holds no
       # secrets and cannot write to the repository; signing and publishing

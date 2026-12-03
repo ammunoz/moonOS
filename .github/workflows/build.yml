@@ -17,15 +17,21 @@ concurrency:
   # only run one build at a time
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
+# no permissions by default; each job asks for what it needs
+permissions: {}
 jobs:
   lint:
     name: Validate Recipe
     runs-on: ubuntu-latest
     # the daily build validates too: with image-version: latest it is the
     # build that first meets a new Fedora release
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install BlueBuild
         run: |
@@ -43,6 +49,11 @@ jobs:
       # Flatpaks, or `moon remove` would take away apps another list wants
       - name: Check app bundles
         run: python3 scripts/check-bundles.py
+
+      # static analysis of the workflows themselves (permissions, pinning,
+      # injection); --offline keeps it to the checked-out files
+      - name: Audit the workflows
+        run: pipx run zizmor==1.33.1 --offline --format=github .github/workflows
 
   bluebuild:
     name: Build Custom Image
@@ -118,6 +129,11 @@ jobs:
           # from the recipe, so this is ghcr.io/ammunoz/moonos
           registry_token: ${{ github.token }}
           pr_event_number: ${{ github.event.number }}
+
+          # rechunk with rpm-ostree compose build-chunked-oci: the layers
+          # follow packages, so an update downloads only what changed. (The
+          # action's `rechunk` input is experimental and to be deprecated.)
+          build_chunked_oci: true
 
           # pin the CLI version, otherwise the action queries api.github.com
           # for the latest tag

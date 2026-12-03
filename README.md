@@ -215,14 +215,15 @@ you have stays as it is; `initial-setup` sees that the account is already
 configured and does nothing.
 
 ```bash
-# first rebase to the unsigned image, to get the proper signing keys and policies installed
-rpm-ostree rebase ostree-unverified-registry:ghcr.io/ammunoz/moonos:latest
+# first switch to the image without a signature check, to get the moonOS
+# signing key and container policy installed
+sudo bootc switch ghcr.io/ammunoz/moonos:latest
 systemctl reboot
 ```
 
 ```bash
-# then rebase to the signed image
-rpm-ostree rebase ostree-image-signed:docker://ghcr.io/ammunoz/moonos:latest
+# then switch again, this time enforcing the signature policy
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/ammunoz/moonos:latest
 systemctl reboot
 ```
 
@@ -236,7 +237,7 @@ once moonOS moves to the next release, so treat it as a short-term hold and
 rebase back to `latest` when you are ready. Builds from the default branch
 are also published as `<timestamp>-<fedora>` and `<short-sha>-<fedora>`, so
 you can rebase to an exact earlier build, and
-`rpm-ostree rollback` returns to the deployment you booted before an update.
+`moon rollback` returns to the deployment you booted before an update.
 The full tag list is in [documents/building.md](documents/building.md#published-tags).
 
 ### 2. Install from an ISO
@@ -348,6 +349,7 @@ The recipes live in `/usr/share/moonos/just/` and run with
 | Noctalia shell | `~/.config/noctalia/config.toml` — the shell reads every `*.toml` in that directory |
 | Noctalia state | `~/.local/state/noctalia/settings.toml` — written by the settings UI, do not edit by hand |
 | Wi-Fi backend | `/usr/lib/NetworkManager/conf.d/50-moonos-iwd.conf` — iwd; a file in `/etc/NetworkManager/conf.d/` overrides it |
+| Login screen | `/etc/greetd/config.toml` — greetd starts the Noctalia greeter as the `greeter` account |
 | Greeter account | `greeter`, created by `systemd-sysusers` on every boot |
 | Editor variables | `/usr/lib/environment.d/90-micro-editor.conf` and `/etc/profile.d/micro.sh` |
 | Kernel module key | `/etc/pki/akmods/certs/akmods-ublue.der` — enrolled in the MOK on first boot |
