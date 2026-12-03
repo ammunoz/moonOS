@@ -28,7 +28,14 @@ jobs:
   iso:
     name: Build netinstall ISO
     runs-on: ubuntu-latest
-    container: registry.fedoraproject.org/fedora:latest
+    container:
+      image: registry.fedoraproject.org/fedora:latest
+      # mkksiso rebuilds the UEFI boot image with mkefiboot, which attaches a
+      # loop device; an unprivileged container has none. A deliberate
+      # tradeoff for a job that holds SIGNING_SECRET: it only runs on
+      # workflow_dispatch, which only people with write access can trigger,
+      # on a runner that is thrown away afterwards
+      options: --privileged
     timeout-minutes: 60
     permissions:
       contents: write # publish the ISO to the installer release
@@ -75,6 +82,10 @@ jobs:
       - name: Inject the kickstart
         run: |
           set -euo pipefail
+          # a privileged container gets a copy of the host's /dev from when it
+          # started, so a loop device the kernel adds later has no node here;
+          # make sure enough exist for losetup --find
+          for i in $(seq 0 31); do [ -e "/dev/loop$i" ] || mknod "/dev/loop$i" b 7 "$i"; done
           if [ "$VARIANT" = bootc ]; then out=moonos-netinstall-bootc.iso; else out=moonos-netinstall.iso; fi
           mkksiso --ks "installer/moonos-${VARIANT}.ks" -V moonOS-netinstall "$SOURCE_ISO" "$out"
           sha256sum "$out" > "$out.sha256"
