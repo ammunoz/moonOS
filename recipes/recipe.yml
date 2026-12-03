@@ -176,6 +176,11 @@ modules:
         - system-config-printer
         # VPN and 802.1X setups the shell's network panel cannot handle
         - nm-connection-editor
+        # the cursor theme 92-cursor.conf names; the script module checks
+        # for its directory
+        - adwaita-cursor-theme
+        # provides fwupd-refresh.timer, which the systemd module enables
+        - fwupd
     remove:
       packages:
         # the browser ships as a user flatpak instead

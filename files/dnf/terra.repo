@@ -20,5 +20,7 @@ metadata_expire=6h
 # openrazer and openrazer-daemon come from here too. Their kernel module
 # (openrazer-kmod) comes from the akmods bundle the akmods module installs
 # first; leaving akmod-openrazer and kmod-openrazer off this list makes
-# sure Terra's copies never stand in for it.
-includepkgs=umbriel-nightly,xdg-desktop-portal-umbriel-nightly,noctalia-greeter,starship,zsh-autocomplete,luciole-nightly,openrazer-daemon,openrazer
+# sure Terra's copies never stand in for it. micro-default-editor is
+# Terra-only as well. Terra also carries yazi; leaving it off keeps yazi
+# coming from its COPR.
+includepkgs=umbriel-nightly,xdg-desktop-portal-umbriel-nightly,noctalia-greeter,starship,zsh-autocomplete,luciole-nightly,openrazer-daemon,openrazer,micro-default-editor
