@@ -42,7 +42,14 @@ jobs:
           persist-credentials: false
 
       - name: Install tools
-        run: dnf install -y --setopt=install_weak_deps=False lorax xorriso mtools dosfstools cosign gh gnupg2 curl
+        run: dnf install -y --setopt=install_weak_deps=False lorax xorriso mtools dosfstools gh gnupg2 curl gettext-envsubst
+
+      # Fedora does not package cosign. The installer action's scripts run in
+      # this container and need curl and envsubst from the step above.
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.5
 
       # the ISO filename carries a compose number, so read it from the signed
       # CHECKSUM file rather than constructing it
