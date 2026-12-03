@@ -1,0 +1,3 @@
+#!/usr/bin/bash
+# moonOS helper: runs the recipes in /usr/share/moonos/just.
+exec just --justfile /usr/share/moonos/just/moon.just --working-directory "$HOME" "$@"

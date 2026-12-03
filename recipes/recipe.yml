@@ -214,6 +214,8 @@ modules:
       - chmod 0755 /usr/libexec/moonos/enroll-akmods-key
       # the staged-update notification runs in every user session
       - chmod 0755 /usr/libexec/moonos/update-notify
+      # the moon helper
+      - chmod 0755 /usr/bin/moon
       # the desktop database has to know about the entries the files module
       # dropped in, or xdg-mime does not see them
       - update-desktop-database /usr/share/applications

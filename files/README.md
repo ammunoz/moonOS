@@ -102,11 +102,13 @@ Two things to know:
 | `usr/lib/sysctl.d/60-moonos.conf` | `ptrace` limited to children, `kexec` disabled |
 | `usr/lib/sysusers.d/noctalia-greeter.conf` | creates the `greeter` account the Noctalia greeter runs as |
 | `usr/lib/tmpfiles.d/noctalia-greeter.conf` | creates `/var/lib/noctalia-greeter`, owned by `greeter` |
+| `usr/bin/moon` | the `moon` helper; runs the recipes in `usr/share/moonos/just/` |
 | `usr/libexec/moonos/enroll-akmods-key` | stages the MOK enrolment; also runnable by hand |
 | `usr/libexec/moonos/select-wifi-backend` | picks `iwd` or `wpa_supplicant` based on the wireless hardware |
 | `usr/libexec/moonos/update-notify` | notifies once per staged update; run hourly by `moonos-update-notify.timer` |
 | `usr/share/applications/moonos-micro.desktop` | micro, in a kitty window; neither micro nor yazi ships a desktop file |
 | `usr/share/applications/moonos-yazi.desktop` | yazi, in a kitty window; also the handler for folders |
+| `usr/share/moonos/just/` | the `moon` recipes: account, system and config |
 | `usr/share/moonos/starship.toml` | the prompt theme; used unless the account has a `~/.config/starship.toml` |
 
 The `environment.d` files are the important ones — they are what covers a terminal

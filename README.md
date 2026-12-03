@@ -251,6 +251,24 @@ make sure the **Login** keyring is the default:
 - The symptom is subtle — the clipboard panel is empty after every reboot, and
   the calendar never appears.
 
+## The moon helper
+
+`moon` runs small maintenance recipes. `moon` on its own lists them.
+
+| Command | What it does |
+|---|---|
+| `moon status` | the deployments, the kernel, whether the kernel module key is enrolled, and whether updates are signature-checked |
+| `moon changelog` | package changes between the booted and the staged or previous deployment |
+| `moon rollback` | boot the previous deployment next time |
+| `moon enroll-mok` | stage the kernel module key for enrolment (Secure Boot) |
+| `moon firewall <service>` | open a firewalld service, for example `kdeconnect`, after asking |
+| `moon chsh [shell]` | make zsh (or another shell) the login shell |
+| `moon flatpaks` | install the default Flatpaks now instead of at the next login |
+| `moon defaults` | drop your own default-application choices so the moonOS ones apply again |
+
+The recipes live in `/usr/share/moonos/just/` and run with
+[just](https://just.systems).
+
 ## Configuration on the image
 
 | What | Where |
@@ -267,6 +285,7 @@ make sure the **Login** keyring is the default:
 | File manager | `/etc/skel/.config/yazi/` — copied into every new account, and overridden by the user's own config |
 | Shell defaults | `/etc/xdg/noctalia/00-moonos.toml` — DDC/CI brightness and the polkit agent, for every account; the user's own config and the settings UI override it |
 | Cursor | `/usr/lib/environment.d/92-cursor.conf` — Adwaita, size 24 |
+| moon helper | `/usr/bin/moon` and `/usr/share/moonos/just/` |
 | Noctalia shell | `~/.config/noctalia/config.toml` — the shell reads every `*.toml` in that directory |
 | Noctalia state | `~/.local/state/noctalia/settings.toml` — written by the settings UI, do not edit by hand |
 | Wi-Fi backend | `/etc/NetworkManager/conf.d/99-wifi-backend.conf` — written at boot by `moonos-wifi-backend.service` |
