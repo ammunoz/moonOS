@@ -130,10 +130,12 @@ jobs:
           registry_token: ${{ github.token }}
           pr_event_number: ${{ github.event.number }}
 
-          # rechunk with rpm-ostree compose build-chunked-oci: the layers
-          # follow packages, so an update downloads only what changed. (The
-          # action's `rechunk` input is experimental and to be deprecated.)
-          build_chunked_oci: true
+          # build_chunked_oci (smaller update downloads) is off: its final
+          # push runs podman in a helper container with a hard-coded
+          # --authfile=/run/containers/auth.json, but the CLI logs in with
+          # the docker driver here, so the push fails with "credential file
+          # is not accessible". Retry on a branch with a `podman login`
+          # step before the build.
 
           # pin the CLI version, otherwise the action queries api.github.com
           # for the latest tag
