@@ -62,7 +62,7 @@ razer:
     #!/usr/bin/bash
     set -euo pipefail
     if ! grep -q '^plugdev:' /etc/group; then
-        if ! grep -q '^plugdev:' /usr/lib/group; then
+        if [ ! -f /usr/lib/group ] || ! grep -q '^plugdev:' /usr/lib/group; then
             echo "No plugdev group found (looked in /etc/group and /usr/lib/group)." >&2
             exit 1
         fi

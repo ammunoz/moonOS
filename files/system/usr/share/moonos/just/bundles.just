@@ -48,17 +48,16 @@ install bundle *flags:
     if [[ " ${targets[*]} " == *" media "* ]]; then
         apps_dir="$HOME/.local/share/applications"
         mkdir -p "$apps_dir"
-        cat > "$apps_dir/moonos-spotatui.desktop" <<'DESKTOP'
-[Desktop Entry]
-Type=Application
-Name=spotatui
-GenericName=Music Player
-Comment=Play your Spotify music library
-Exec=kitty --title spotatui -e /usr/bin/spotatui
-Icon=multimedia-audio-player
-Terminal=false
-Categories=AudioVideo;Audio;Player;
-DESKTOP
+        printf '%s\n' \
+            '[Desktop Entry]' \
+            'Type=Application' \
+            'Name=spotatui' \
+            'GenericName=Music Player' \
+            'Comment=Play your Spotify music library' \
+            'Exec=kitty --title spotatui -e /usr/bin/spotatui' \
+            'Icon=multimedia-audio-player' \
+            'Terminal=false' \
+            'Categories=AudioVideo;Audio;Player;' > "$apps_dir/moonos-spotatui.desktop"
         update-desktop-database "$apps_dir" 2>/dev/null || true
     fi
 
