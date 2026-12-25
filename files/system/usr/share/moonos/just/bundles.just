@@ -45,6 +45,22 @@ install bundle *flags:
         [[ "$answer" == [yY]* ]] || exit 0
     fi
     flatpak install --user --noninteractive flathub "${apps[@]}"
+    if [[ " ${targets[*]} " == *" media "* ]]; then
+        apps_dir="$HOME/.local/share/applications"
+        mkdir -p "$apps_dir"
+        cat > "$apps_dir/moonos-spotatui.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=spotatui
+GenericName=Music Player
+Comment=Play your Spotify music library
+Exec=kitty --title spotatui -e /usr/bin/spotatui
+Icon=multimedia-audio-player
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+DESKTOP
+        update-desktop-database "$apps_dir" 2>/dev/null || true
+    fi
 
 # remove a bundle's apps from this account ('all' for every bundle); apps another bundle or the defaults list are kept
 [group('bundles')]
@@ -78,6 +94,11 @@ remove bundle:
             grep -qxF "$app" <<<"$installed" && remove+=("$app")
         done < <(strip "$dir/$t.list")
     done
+    if [[ " ${targets[*]} " == *" media "* ]]; then
+        apps_dir="$HOME/.local/share/applications"
+        rm -f "$apps_dir/moonos-spotatui.desktop"
+        update-desktop-database "$apps_dir" 2>/dev/null || true
+    fi
     if [[ ${#remove[@]} -eq 0 ]]; then
         echo "Nothing to remove."
         exit 0

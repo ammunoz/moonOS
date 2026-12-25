@@ -12,7 +12,7 @@
 # wants to keep these defaults should start their own config with:
 #
 #   [include]
-#   files = ["/usr/etc/xdg/umbriel/config.toml"]
+#   files = ["/etc/xdg/umbriel/config.toml"]
 #
 # The packaged default is pulled in with an include, so only the differences
 # are stated here. Included files are applied first and this file last, and
@@ -23,7 +23,7 @@ files = ["/usr/share/umbriel/config.toml"]
 
 # Start the Noctalia shell with the session.
 [general]
-autostart = ["noctalia"]
+autostart = ["/usr/libexec/moonos/start-desktop"]
 
 # Appearance recommended by Noctalia for Umbriel: rounded windows, consistent
 # borders and a blurred desktop background.
@@ -46,3 +46,26 @@ saturation = 1.1
 # moonOS ships now.
 [keybinds]
 "Mod+Return" = { action = "spawn kitty", repeat = false }
+"Mod" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+"Mod+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+"Mod+S" = "scratchpad-toggle"
+"Mod+Shift+S" = { action = "window-move-to-scratchpad", repeat = false }
+"Mod+Ctrl+S" = { action = "window-restore-from-scratchpad", repeat = false }
+"Mod+Shift+Space" = "unbind"
+"Mod+Ctrl+Space" = "unbind"
+"Print" = "screenshot-output"
+"Mod+Print" = "screenshot-region"
+"Shift+Print" = "screenshot-all"
+"Mod+Shift+L" = "spawn noctalia msg session lock"
+"Mod+E" = "spawn luciole"
+"Mod+V" = "spawn noctalia msg panel-toggle clipboard"
+"XF86AudioMicMute" = { action = "spawn noctalia msg mic-mute", allow_when_locked = true, repeat = false }
+"XF86PowerOff" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
+
+[input.touchpad]
+natural_scroll = true
+tap = true
+
+# colours Noctalia renders for the current theme; ignored while missing
+[include.optional]
+files = ["~/.config/umbriel/noctalia.toml"]

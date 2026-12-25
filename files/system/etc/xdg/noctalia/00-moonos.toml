@@ -53,3 +53,24 @@ end = ["group:media_group", "tray", "notifications", "clipboard", "network", "bl
 [[bar.default.capsule_group]]
 id      = "media_group"
 members = ["media", "listen"]
+
+[idle.behavior.lock]
+enabled = true
+timeout = 600
+action = "lock"
+
+[idle.behavior.screen-off]
+enabled = true
+timeout = 660
+action = "screen_off"
+
+[theme.templates]
+enable_builtin_templates = true
+builtin_ids = ["kitty", "btop", "gtk3", "gtk4", "qt", "luciole", "umbriel"]
+
+# the kitty template skips its own reload when a system kitty.conf exists
+[hooks]
+colors_changed = "pkill -USR1 -x kitty"
+
+[shell.greeter_sync]
+auto_sync = true

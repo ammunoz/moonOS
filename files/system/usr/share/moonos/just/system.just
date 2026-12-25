@@ -56,6 +56,21 @@ printers:
 changelog:
     rpm-ostree db diff
 
+# let this account configure Razer devices (adds it to plugdev)
+[group('system')]
+razer:
+    #!/usr/bin/bash
+    set -euo pipefail
+    if ! grep -q '^plugdev:' /etc/group; then
+        if ! grep -q '^plugdev:' /usr/lib/group; then
+            echo "No plugdev group found (looked in /etc/group and /usr/lib/group)." >&2
+            exit 1
+        fi
+        grep '^plugdev:' /usr/lib/group | sudo tee -a /etc/group >/dev/null
+    fi
+    sudo usermod -aG plugdev "$USER"
+    echo "Log out and back in for this to take effect."
+
 # open a firewalld service (for example kdeconnect or ssh) permanently
 [group('system')]
 firewall service:

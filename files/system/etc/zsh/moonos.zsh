@@ -62,3 +62,22 @@ fi
 if (( $+commands[btop] )); then
 	alias htop=btop
 fi
+
+# history, for every account
+HISTFILE=${HISTFILE:-$HOME/.zsh_history}
+HISTSIZE=100000
+SAVEHIST=100000
+setopt SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_SAVE_NO_DUPS HIST_REDUCE_BLANKS HIST_IGNORE_SPACE
+setopt NO_BEEP
+
+for k in '^[[H' '^[OH' '^[[1~'; do bindkey "$k" beginning-of-line; done
+for k in '^[[F' '^[OF' '^[[4~'; do bindkey "$k" end-of-line; done
+bindkey '^[[3~' delete-char
+bindkey '^[[1;5D' backward-word
+bindkey '^[[1;5C' forward-word
+unset k
+
+# the gcr SSH agent's socket, for shells that did not inherit the environment
+if [[ -z "${SSH_AUTH_SOCK:-}" && -S "${XDG_RUNTIME_DIR:-}/gcr/ssh" ]]; then
+	export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/gcr/ssh"
+fi

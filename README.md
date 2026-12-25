@@ -16,7 +16,8 @@ The image is published to `ghcr.io/ammunoz/moonos`.
 | Compositor | `umbriel-nightly` — Umbriel Wayland compositor |
 | Login | `greetd` + `noctalia-greeter` |
 | Terminal | `kitty` |
-| Command shell | `zsh`, with the starship prompt and type-ahead completion |
+| Command shell | `zsh`, with the starship prompt, type-ahead completion and shared history for every account |
+| SSH agent | `gcr-ssh-agent` — `SSH_AUTH_SOCK` is set for sessions and login shells; Git credentials use `libsecret` |
 | File manager | Luciole |
 | Editor | `micro` — the default editor, also aliased as `nano` and `rnano` |
 | Kernel modules | `xone`, `xpadneo`, `v4l2loopback`, `openrazer` |
@@ -58,7 +59,7 @@ your account only:
 |---|---|
 | `gaming` | Steam, Heroic, MangoHud, Moonlight |
 | `creative` | Krita, Blender, Kdenlive |
-| `media` | OBS Studio, Plexamp, EasyEffects |
+| `media` | OBS Studio, Plexamp, EasyEffects (and a spotatui launcher entry) |
 | `comms` | Discord, Zoom, Betterbird |
 | `rip` | fre:ac, HandBrake |
 
@@ -71,12 +72,16 @@ moon install all -y   # every bundle, without asking
 
 Accounts created before bundles existed keep the apps they already had.
 
+`moon install media` also adds a `spotatui` entry to this account's application
+launcher; `moon remove media` removes it again.
+
 ## Music and listening mode
 
 Local music lives in `~/Music` and plays with **rmpc** (a terminal client for
-MPD) at the normal system volume. `mpDris2` exposes it to Noctalia's media
-widget, so playback can be controlled there. **Plexamp** (from the `media`
-bundle) and **spotatui** play through PipeWire as usual.
+MPD) at the normal system volume. rmpc also has a desktop entry, so it can be
+started from the launcher. `mpDris2` exposes it to Noctalia's media widget, so
+playback can be controlled there. **Plexamp** (from the `media` bundle) and
+**spotatui** play through PipeWire as usual.
 
 **spotatui**, a terminal Spotify client, is part of the image. For lossless
 playback it uses Spotify Soloist, which moonOS does not ship: you need
@@ -107,19 +112,79 @@ are planned.
 
 `moon audio-direct on|off|status` is the manual version for MPD alone, and
 `moon listen preset` chooses the preset (`--current` shows the saved one).
-If EasyEffects is running, a session closes it and restarts it in the
-background afterwards.
+`moon listen players` lists the players available on this system, and
+`moon listen reset` undoes a listening session left behind by a reboot
+(without touching any running player); the login service runs that reset
+automatically. If EasyEffects is running, a session closes it and restarts it
+in the background afterwards.
 
 ## The terminal and the file manager
 
 The terminal is **kitty**. It is configured system-wide in
 `/etc/xdg/kitty/kitty.conf`: Monaspace Neon in its Nerd Font build (which
-carries the prompt's symbols), a Nord colour scheme and
+carries the prompt's symbols), the built-in Noctalia dark palette and
 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> to show an image in the
-terminal. A user's own `~/.config/kitty/kitty.conf` overrides it.
+terminal. The system file ends with an include of
+`~/.config/kitty/themes/noctalia.conf`, the colours Noctalia renders for the
+current theme. kitty reads only the first `kitty.conf` it finds, so a user's
+own `~/.config/kitty/kitty.conf` replaces the system file rather than layering
+on top of it (see [Known limitations](#known-limitations)).
 
 The file manager is **Luciole**, which is also the file picker. It is fully
 keyboard-driven, and it opens folders from every other application.
+
+## Desktop, key bindings and themes
+
+The desktop key bindings are set in the system Umbriel config:
+
+| Keys | Action |
+|---|---|
+| <kbd>Mod</kbd>, <kbd>Mod</kbd>+<kbd>Space</kbd> | open the launcher |
+| <kbd>Mod</kbd>+<kbd>Return</kbd> | open a kitty terminal |
+| <kbd>Mod</kbd>+<kbd>E</kbd> | open Luciole |
+| <kbd>Mod</kbd>+<kbd>S</kbd> | toggle the scratchpad |
+| <kbd>Mod</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>, <kbd>Mod</kbd>+<kbd>Ctrl</kbd>+<kbd>S</kbd> | move a window to the scratchpad / restore it |
+| <kbd>Mod</kbd>+<kbd>V</kbd> | open the clipboard panel |
+| <kbd>Mod</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | lock the session |
+| <kbd>Print</kbd>, <kbd>Mod</kbd>+<kbd>Print</kbd>, <kbd>Shift</kbd>+<kbd>Print</kbd> | screenshot the active output, a region, or every output |
+| <kbd>XF86AudioMicMute</kbd> | mute the microphones |
+| power button | open the session menu |
+
+<kbd>Mod</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> and
+<kbd>Mod</kbd>+<kbd>Ctrl</kbd>+<kbd>Space</kbd> are unbound. The touchpad has
+natural scrolling and tap-to-click on. After 10 minutes idle the session locks;
+after 11 minutes the screen turns off. The power button opens the session menu
+in the desktop session and does nothing on the login screen (`systemd-logind`
+is told to ignore it there). The login screen itself blanks after 5 minutes
+idle, with the Adwaita cursor at size 24.
+
+moonOS ships Noctalia's default dark palette. Switching the theme in Noctalia's
+settings renders the current colours into the apps that have a Noctalia
+template: **kitty** (running and new windows), **btop**, **GTK 3 and 4**
+(including Flatpaks, which read the GTK config through the per-user Flatpak
+overrides made on first login), **Qt 6** (through `qt6ct`), **Luciole** and
+**Umbriel** itself. **LibreWolf** and **mpv** keep their own appearance, and
+**Qt 5** apps stay unthemed; set those in the app if you want them to match.
+
+With greeter auto-sync on, a theme change is also written to the login screen.
+The polkit rule that lets the sync helper run without a password only allows
+that one action for an active local administrator in the `wheel` group;
+**any program running as an administrator can therefore change the login
+screen's appearance and display layout without a password.** A non-admin
+account may be asked for a password during theme sync.
+
+Existing installs pick up the shipped greeter settings only when
+`/var/lib/noctalia-greeter/greeter.toml` is missing: delete it and reboot
+(`sudo rm -f /var/lib/noctalia-greeter/greeter.toml && sudo reboot`).
+The greeter config is seeded only when missing, so local changes to it stay.
+
+Each time Noctalia starts, `/usr/libexec/moonos/start-desktop` runs
+`/usr/libexec/moonos/user-setup`, which seeds missing per-user config files
+(btop, micro, qt6ct, mpv) without overwriting anything and sets the Flatpak
+overrides once. An account with its own `~/.config/umbriel/config.toml`
+that does not include `/etc/xdg/umbriel/config.toml` keeps its config and does
+not get the new key bindings or this setup (see
+[Known limitations](#known-limitations)).
 
 ## Fonts
 
@@ -162,24 +227,32 @@ All of this is set up system-wide, in `/etc/zsh/moonos.zsh`, which zsh reads for
 every interactive shell — so an account that was created before the image
 existed gets them as well, without copying anything.
 
-The prompt theme the image ships is `/usr/share/moonos/starship.toml`, in the
-same Nord colours as the terminal. starship has no system-wide configuration
-path, so `/etc/zsh/moonos.zsh` points it there unless the account has a
+The prompt theme the image ships is `/usr/share/moonos/starship.toml`. It uses
+the named ANSI colours, so the prompt follows the terminal palette instead of
+fixing colours of its own. starship has no system-wide configuration path, so
+`/etc/zsh/moonos.zsh` points it there unless the account has a
 `~/.config/starship.toml` of its own. To take the theme over:
 
 ```bash
 cp /usr/share/moonos/starship.toml ~/.config/starship.toml
 ```
 
-**zsh is the login shell for new accounts.** An account that already exists
-keeps the shell it was created with, and can switch:
+History settings (100,000 entries, shared between terminals, with duplicates
+ignored) and the editing keys — <kbd>Home</kbd>, <kbd>End</kbd>,
+<kbd>Delete</kbd> and <kbd>Ctrl</kbd>+arrow word movement — are in
+`/etc/zsh/moonos.zsh` as well, so every account gets them, including accounts
+created before the image. `/etc/skel/.zshrc` only points at the system file.
+The type-ahead completion comes from `zsh-autocomplete`; if its async helper
+cannot be loaded, zsh's own completion is used instead.
+
+**zsh is the login shell for new accounts and for accounts created by the ISO
+installer.** An account that already exists before rebasing keeps the shell it
+was created with, and can switch:
 
 ```bash
-chsh -s /bin/zsh
+moon chsh
+# or: chsh -s /bin/zsh
 ```
-
-A new account also gets `/etc/skel/.zshrc`, which adds the history settings.
-Everything else — the prompt, the completion — is in the system files.
 
 ## Opening files
 
@@ -194,7 +267,7 @@ The image has default applications for the file types it can handle, in
 | Archives | Archive Manager (file-roller) |
 | Office documents | LibreOffice |
 | Web pages | LibreWolf |
-| Text and code | micro, in a kitty window |
+| Text and code (including XML, CSV, TSV, YAML and plain README files) | micro, in a kitty window |
 | Folders | Luciole |
 
 The Flatpaks in the first six rows are installed with the image or on the
@@ -218,7 +291,7 @@ base image, so the image needs neither a compiler nor `kernel-devel`.
 | `xone` | Xbox One controllers over USB |
 | `xpadneo` | Xbox One controllers over Bluetooth |
 | `v4l2loopback` | virtual cameras |
-| `openrazer` | Razer devices (with the daemon from Terra) |
+| `openrazer` | Razer devices (with the daemon from Terra). Run `moon razer` to add your account to `plugdev`, which Razer devices need; log out and back in afterwards |
 | `wl` | Broadcom wireless cards. Off: commented out in `modules/akmods/akmods.sh`. Turning it on also needs NetworkManager's `wpa_supplicant` Wi-Fi backend, since iwd does not work with `wl` |
 
 The bundle is built for one kernel at a time, so the build checks that the
@@ -350,6 +423,12 @@ make sure the **Login** keyring is the default:
 - The symptom is subtle — the clipboard panel is empty after every reboot, and
   the calendar never appears.
 
+SSH keys use `gcr-ssh-agent`: the user unit `gcr-ssh-agent.socket` is enabled,
+and `/usr/lib/environment.d/60-ssh-auth-sock.conf` sets
+`SSH_AUTH_SOCK=${XDG_RUNTIME_DIR}/gcr/ssh` for sessions and login shells.
+Add keys with `ssh-add` and check them with `ssh-add -l`. Git's credential
+helper is `libsecret`, and new repositories start on `main` (`/etc/gitconfig`).
+
 ## The moon helper
 
 `moon` runs small maintenance recipes. `moon` on its own lists them.
@@ -367,7 +446,10 @@ make sure the **Login** keyring is the default:
 | `moon bundles`, `moon install <bundle>`, `moon remove <bundle>` | optional app bundles, see [App bundles](#app-bundles) |
 | `moon listen start`, `moon listen stop` | a listening session with sole use of the USB DAC, see [Music and listening mode](#music-and-listening-mode) |
 | `moon listen preset [name]` | choose the listening preset (`pure` today); `--current` shows the saved one |
+| `moon listen players` | list the players available on this system |
+| `moon listen reset` | undo a listening session left behind by a reboot, without touching running players |
 | `moon audio-direct on\|off\|status` | switch MPD alone between PipeWire and direct ALSA output |
+| `moon razer` | add your account to `plugdev` so it can configure Razer devices |
 | `moon defaults` | drop your own default-application choices so the moonOS ones apply again |
 
 The recipes live in `/usr/share/moonos/just/` and run with
@@ -377,23 +459,29 @@ The recipes live in `/usr/share/moonos/just/` and run with
 
 | What | Where |
 |---|---|
-| Umbriel compositor | `/usr/etc/xdg/umbriel/config.toml` — system-wide default, users can override it in `~/.config/umbriel/config.toml` |
-| Terminal | `/etc/xdg/kitty/kitty.conf` — system-wide kitty configuration, users can override it in `~/.config/kitty/kitty.conf` |
-| Command shell | `/etc/zsh/moonos.zsh` — the starship prompt and the type-ahead completion, for every account |
-| Shell defaults | `/etc/skel/.zshrc` — copied into every new account: the history settings |
+| Umbriel compositor | `/etc/xdg/umbriel/config.toml` — system-wide default: key bindings, natural scrolling and tap-to-click, and an include of `~/.config/umbriel/noctalia.toml` (the colours Noctalia renders). Users can override it in `~/.config/umbriel/config.toml` |
+| Terminal | `/etc/xdg/kitty/kitty.conf` — system-wide kitty configuration, ending with `~/.config/kitty/themes/noctalia.conf`. A user's `~/.config/kitty/kitty.conf` replaces it rather than layering on top |
+| Command shell | `/etc/zsh/moonos.zsh` — the starship prompt, type-ahead completion, history settings and editing keys, for every account |
+| Shell defaults | `/etc/skel/.zshrc` — copied into every new account; points at `/etc/zsh/moonos.zsh` |
 | Prompt theme | `/usr/share/moonos/starship.toml` — used unless the account has a `~/.config/starship.toml` |
-| Default shell | `/etc/default/useradd` — zsh for new accounts |
+| Default shell | `/etc/default/useradd` — zsh for new accounts; the installer also sets zsh for accounts it creates |
+| SSH agent | `/usr/lib/environment.d/60-ssh-auth-sock.conf` — `SSH_AUTH_SOCK=${XDG_RUNTIME_DIR}/gcr/ssh`; user unit `gcr-ssh-agent.socket` |
+| Git defaults | `/etc/gitconfig` — default branch `main`, credential helper `libsecret` |
 | Terminal variable | `/usr/lib/environment.d/95-terminal.conf` and `/etc/profile.d/terminal.sh` — set `TERMINAL=kitty` |
 | Default applications | `/etc/xdg/mimeapps.list` — which application opens which file type |
 | Default terminal | `/etc/xdg/xdg-terminals.list` — kitty, for applications that ask `xdg-terminal-exec` |
 | Fonts | `/etc/fonts/conf.d/50-moonos-fonts.conf` — Mona Sans and Monaspace Neon NF as the `sans-serif` and `monospace` defaults; `/etc/dconf/db/local.d/00-moonos-fonts` — the same for GTK. A user's own gsettings override the GTK fonts; a user fontconfig rule has to use `binding="strong"` to override the generics |
-| Shell defaults | `/etc/xdg/noctalia/00-moonos.toml` — DDC/CI brightness and the polkit agent, for every account; the user's own config and the settings UI override it |
+| Shell defaults | `/etc/xdg/noctalia/00-moonos.toml` — default Noctalia palette, theme templates (kitty, btop, GTK 3/4, Qt 6, Luciole, Umbriel), greeter auto-sync, idle lock (10 min) and screen-off (11 min), DDC/CI brightness and the polkit agent, for every account; the user's own config and the settings UI override it |
+| First-login setup | `/usr/libexec/moonos/user-setup` — run by `/usr/libexec/moonos/start-desktop` before Noctalia starts: seeds missing btop, micro, qt6ct and mpv settings and sets the Flatpak overrides once |
+| Theme environment | `/etc/dconf/db/local.d/01-moonos-theme` (GTK: adw-gtk3-dark, Breeze icons, prefer dark); `/usr/lib/environment.d/93-qt-theme.conf` (`QT_QPA_PLATFORMTHEME=qt6ct`) |
+| Login theme sync | `/usr/share/polkit-1/rules.d/49-moonos-greeter-sync.rules` — lets an active local `wheel` user run only `noctalia-greeter-apply-appearance` without a password |
 | Cursor | `/usr/lib/environment.d/92-cursor.conf` — Adwaita, size 24 |
 | moon helper | `/usr/bin/moon` and `/usr/share/moonos/just/` |
 | Noctalia shell | `~/.config/noctalia/config.toml` — the shell reads every `*.toml` in that directory |
 | Noctalia state | `~/.local/state/noctalia/settings.toml` — written by the settings UI, do not edit by hand |
 | Wi-Fi backend | `/usr/lib/NetworkManager/conf.d/50-moonos-iwd.conf` — iwd; a file in `/etc/NetworkManager/conf.d/` overrides it |
 | Login screen | `/etc/greetd/config.toml` — greetd starts the Noctalia greeter as the `greeter` account |
+| Greeter settings | `/usr/share/moonos/greeter.toml` — seeded to `/var/lib/noctalia-greeter/greeter.toml` only when missing: 5-minute idle timeout and Adwaita cursor size 24. Existing installs: delete that file and reboot to pick up the new defaults |
 | Greeter account | `greeter`, created by `systemd-sysusers` on every boot |
 | Editor variables | `/usr/lib/environment.d/90-micro-editor.conf` and `/etc/profile.d/micro.sh` |
 | Kernel module key | `/etc/pki/akmods/certs/akmods-ublue.der` — enrolled in the MOK on first boot |
@@ -403,14 +491,28 @@ NetworkManager uses it for wired 802.1X.
 
 ## Known limitations
 
+- **Any admin program can change the login screen's appearance.** Greeter
+  auto-sync allows an active local `wheel` user to run the sync helper without
+  a password, so any program running as that administrator can change the
+  login screen's theme and display layout. A non-admin account may be asked
+  for a password during theme sync.
 - **User-scope Flatpaks arrive on the first login**, not at first boot. The
   file types that they handle — web pages, audio, video, office documents —
   have no application until then.
-- **Only new accounts get zsh as their login shell.** An account that
-  already exists keeps bash until it runs `chsh -s /bin/zsh`, and an
-  account created by the Anaconda installer during an ISO installation
-  gets bash as well, because Anaconda takes the shell from the installer's
-  own defaults. The prompt and the completion work in zsh either way.
+- **Accounts rebased from another image keep their login shell.** New
+  accounts and accounts created by the ISO installer get zsh; an account that
+  already existed before rebasing keeps bash until it runs `moon chsh` or
+  `chsh -s /bin/zsh`. The prompt and the completion work in zsh either way.
+- **Your own kitty or Umbriel config replaces the system one.** An account with
+  its own `~/.config/kitty/kitty.conf` or `~/.config/umbriel/config.toml` that
+  does not include the system file keeps its config: it misses the theme
+  templates, the desktop key bindings, natural scrolling and the first-login
+  setup. To opt back in, start the Umbriel config with
+  `[include] files = ["/etc/xdg/umbriel/config.toml"]`, or include
+  `/etc/xdg/kitty/kitty.conf` (or `~/.config/kitty/themes/noctalia.conf`) from
+  the kitty config.
+- **Theme switching only reaches some apps.** LibreWolf and mpv keep their
+  own appearance, and Qt 5 apps stay unthemed; only Qt 6 is configured.
 - **No NVIDIA driver.** The image ships the standard Mesa stack only.
 - **No `nct6687d`.** Universal Blue builds that module in their `extra`
   bundle, which is not published for Fedora's mainline kernel, and Fedora

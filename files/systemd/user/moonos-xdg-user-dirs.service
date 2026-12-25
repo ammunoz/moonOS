@@ -1,0 +1,10 @@
+[Unit]
+Description=Create the standard home folders
+ConditionUser=!@system
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/xdg-user-dirs-update
+
+[Install]
+WantedBy=default.target

@@ -6,8 +6,9 @@
 #
 #     cp /usr/share/moonos/starship.toml ~/.config/starship.toml
 #
-# The colours are the Nord palette the kitty configuration uses, and the
-# symbols come from the Nerd Font kitty uses (Monaspace Neon NF).
+# The colours are the named ANSI colours, so the prompt follows the terminal
+# palette, and the symbols come from the Nerd Font kitty uses (Monaspace
+# Neon NF).
 
 format = """$directory$git_branch$git_status$cmd_duration$status$line_break$character"""
 

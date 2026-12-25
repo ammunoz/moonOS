@@ -52,5 +52,8 @@ JSON
 %end
 
 %post --erroronfail
+for u in $(awk -F: '$3 >= 1000 && $3 < 60000 && $7 ~ /bin\/bash$/ {print $1}' /etc/passwd); do
+    usermod -s /bin/zsh "$u"
+done
 bootc switch --mutate-in-place --enforce-container-sigpolicy --transport registry ghcr.io/ammunoz/moonos:latest
 %end

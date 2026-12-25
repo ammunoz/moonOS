@@ -1,0 +1,27 @@
+#!/bin/sh
+set -u
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/moonos"
+
+seed() { # path, content
+    [ -e "$1" ] && return 0
+    mkdir -p "$(dirname "$1")" && printf '%s\n' "$2" > "$1"
+}
+
+seed "$config/btop/btop.conf" 'color_theme = "noctalia"'
+seed "$config/micro/settings.json" '{"colorscheme": "simple"}'
+seed "$config/qt6ct/qt6ct.conf" "[Appearance]
+style=Fusion
+custom_palette=true
+color_scheme_path=$config/qt6ct/colors/noctalia.conf
+standard_dialogs=default"
+seed "$HOME/.var/app/io.mpv.Mpv/config/mpv/mpv.conf" 'hwdec=auto-safe'
+
+# once per account, so that a user's later changes stay
+marker="$state/flatpak-overrides-v1"
+if [ ! -e "$marker" ]; then
+    flatpak override --user --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro &&
+    flatpak override --user --env=DISPLAY_MODE=WAYLAND com.bitwarden.desktop &&
+    flatpak override --user --env=ELECTRON_OZONE_PLATFORM_HINT=auto com.discordapp.Discord &&
+    mkdir -p "$state" && : > "$marker"
+fi

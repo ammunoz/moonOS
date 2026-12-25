@@ -1,0 +1,5 @@
+#!/bin/sh
+# per-user setup has to finish before Noctalia renders its templates;
+# a failure there must never keep the shell from starting
+/usr/libexec/moonos/user-setup || true
+exec noctalia

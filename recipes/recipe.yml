@@ -113,6 +113,8 @@ modules:
         # unlocks the login keyring at login; greetd's PAM stack references
         # it with "-", so without it the module is silently skipped
         - gnome-keyring-pam
+        # the SSH agent; 60-ssh-auth-sock.conf points SSH_AUTH_SOCK at it
+        - gcr
         - accountsservice
         # networking: iwd is the Wi-Fi backend (50-moonos-iwd.conf);
         # wpa_supplicant stays, NetworkManager uses it for wired 802.1X
@@ -191,6 +193,16 @@ modules:
         # the cursor theme 92-cursor.conf names; the script module checks
         # for its directory
         - adwaita-cursor-theme
+        # GTK theme and icon theme the dconf defaults name; the script module
+        # checks for both
+        - adw-gtk3-theme
+        - breeze-icon-theme
+        # Qt 6 settings app and the platform theme 93-qt-theme.conf names
+        - qt6ct
+        # wl-clipboard, for the clipboard commands the shell runs
+        - wl-clipboard
+        # creates the standard home folders (Documents, Downloads, ...)
+        - xdg-user-dirs
         # provides fwupd-refresh.timer, which the systemd module enables
         - fwupd
     remove:
@@ -272,9 +284,15 @@ modules:
       - test -x /usr/lib/systemd/user-environment-generators/60-flatpak
       # moonos.zsh sources fzf's key bindings from here
       - test -r /usr/share/fzf/shell/key-bindings.zsh
-      # zsh-autocomplete without its z-async helper prints errors on every
-      # completion; /etc/zsh/moonos.zsh then skips it. Say so in the log.
-      - test -r /usr/share/zsh-autocomplete/z-async/z-async || ! grep -qs '~autocomplete/z-async' /usr/share/zsh-autocomplete/Functions/Init/.autocomplete__async || echo "WARNING - zsh-autocomplete has no z-async helper, type-ahead completion is off in this build"
+      # z-async: the type-ahead helper zsh-autocomplete loads from a pinned commit
+      - |
+        set -eu
+        dest=/usr/share/zsh-autocomplete/z-async
+        mkdir -p "$dest"
+        curl -fsSL -o "$dest/z-async" https://raw.githubusercontent.com/marlonrichert/zsh-autocomplete/52ce8176d280d58a4a2af6a829d2266fffae568c/z-async/z-async
+        printf '%s  %s\n' 1640ddc0af9c759220d1772f4ebe8c61be7a2f34c378e31e5db7b698204246ba "$dest/z-async" | sha256sum -c -
+      # zsh-autocomplete's z-async helper; /etc/zsh/moonos.zsh skips it when missing
+      - test -r /usr/share/zsh-autocomplete/z-async/z-async
       # the Terra starship package ships no shell completions
       - mkdir -p /usr/share/zsh/site-functions && starship completions zsh > /usr/share/zsh/site-functions/_starship
       # the audio defaults and the commands that depend on them. The user units
@@ -294,6 +312,20 @@ modules:
       # moon has to parse with the audio recipes imported
       - just --justfile /usr/share/moonos/just/moon.just --summary | grep -qw audio-direct
       - just --justfile /usr/share/moonos/just/moon.just --summary | grep -qw listen
+      # first-login setup and desktop start (added by the files module)
+      - test -x /usr/libexec/moonos/start-desktop
+      - test -x /usr/libexec/moonos/user-setup
+      # the systemd module enables these; a missing file would only fail at boot
+      - test -f /usr/lib/systemd/user/gcr-ssh-agent.socket
+      - test -f /usr/share/moonos/greeter.toml
+      # greeter 1.5.0 or newer; never point the rule at the older apply action
+      - test -f /usr/share/polkit-1/rules.d/49-moonos-greeter-sync.rules
+      - grep -rq 'org.noctalia.greeter.sync-appearance' /usr/share/polkit-1/actions/
+      # the themes and settings apps the dconf and environment defaults name
+      - test -f /usr/share/themes/adw-gtk3-dark/gtk-3.0/gtk.css
+      - test -d /usr/share/icons/breeze
+      - test -x /usr/bin/qt6ct
+      - test -x /usr/bin/xdg-user-dirs-update
 
   - type: systemd
     system:
@@ -306,6 +338,8 @@ modules:
         - tuned-ppd.service
         # refreshes the firmware metadata, so fwupd can offer updates
         - fwupd-refresh.timer
+        # VPN and tailnet connectivity
+        - tailscaled.service
     user:
       enabled:
         # tells the user when an update is staged and a reboot applies it
@@ -315,6 +349,10 @@ modules:
         - mpDris2.service
         # a listening session does not survive a reboot
         - moonos-listen-reset.service
+        # SSH agent from gcr; 60-ssh-auth-sock.conf points SSH_AUTH_SOCK at it
+        - gcr-ssh-agent.socket
+        # creates the standard home folders on first login
+        - moonos-xdg-user-dirs.service
 
   # Fonts. The base image ships the default font set; these are the moonOS
   # families. Mona Sans is the interface font. Commit Mono is a Nerd Font
@@ -403,6 +441,9 @@ modules:
           - org.gnome.Calculator
           - org.gnome.Evince
           - org.gnome.Loupe
+          # GTK themes the Flatpaks need so they match the system theme
+          - org.gtk.Gtk3theme.adw-gtk3
+          - org.gtk.Gtk3theme.adw-gtk3-dark
       - scope: user # user flatpaks, installed for each user on their first login
         repo:
           title: Flathub (user)

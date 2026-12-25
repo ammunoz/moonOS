@@ -14,5 +14,8 @@ bootc --source-imgref=registry:ghcr.io/ammunoz/moonos:latest --target-imgref=ghc
 # this install path has been seen to leave files under /etc and /var with the
 # wrong SELinux labels
 %post --erroronfail
+for u in $(awk -F: '$3 >= 1000 && $3 < 60000 && $7 ~ /bin\/bash$/ {print $1}' /etc/passwd); do
+    usermod -s /bin/zsh "$u"
+done
 restorecon -RF /etc /var
 %end

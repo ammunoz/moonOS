@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=rmpc
+GenericName=Music Player
+Comment=Play your music library
+Exec=kitty --title rmpc -e rmpc
+Icon=multimedia-audio-player
+Terminal=false
+Categories=AudioVideo;Audio;Player;
