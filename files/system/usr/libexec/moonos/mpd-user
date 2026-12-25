@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# Seeds the account's MPD config on first start. Covers existing accounts,
+# which /etc/skel would miss. An existing config is never touched.
+set -euo pipefail
+config="${XDG_CONFIG_HOME:-$HOME/.config}/mpd/mpd.conf"
+mkdir -p "$(dirname "$config")" "$HOME/.local/share/mpd/playlists" "$HOME/.local/state/mpd" "$HOME/Music"
+if [[ ! -e "$config" && ! -e "$HOME/.mpdconf" && ! -e "$HOME/.mpd/mpd.conf" ]]; then
+    cp /usr/share/moonos/mpd/mpd.conf "$config"
+fi
+exec /usr/bin/mpd --systemd

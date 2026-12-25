@@ -22,6 +22,8 @@ The image is published to `ghcr.io/ammunoz/moonos`.
 | Kernel modules | `xone`, `xpadneo`, `v4l2loopback`, `openrazer` |
 | Fonts | Cantarell, Noto Sans/Serif/Mono, Noto Color Emoji, plus Mona Sans (interface), Monaspace (Neon for the terminal, Argon and the rest for editors) and Commit Mono (a Nerd Font) |
 | Desktop extras | `file-roller` (archives), `pavucontrol` (audio mixer), `seahorse` (Passwords and Keys), `ddcutil` (external monitor brightness) |
+| Audio | PipeWire follows the track's sample rate (44.1–192 kHz) instead of forcing 48 kHz, with higher resampler quality; a connected USB DAC is preferred as the output |
+| Music | rmpc + MPD; `moon listen start` gives one player (rmpc, Plexamp or spotatui) sole use of the USB DAC |
 | Flatpaks (system) | Flatseal, Calculator, Document Viewer, Image Viewer |
 | Flatpaks (user) | Bitwarden, LibreOffice, LibreWolf, mpv |
 | App bundles | gaming, creative, media, comms, rip — installed on request with `moon install` |
@@ -56,7 +58,7 @@ your account only:
 |---|---|
 | `gaming` | Steam, Heroic, MangoHud, Moonlight |
 | `creative` | Krita, Blender, Kdenlive |
-| `media` | OBS Studio, Spotify |
+| `media` | OBS Studio, Plexamp, EasyEffects |
 | `comms` | Discord, Zoom, Betterbird |
 | `rip` | fre:ac, HandBrake |
 
@@ -68,6 +70,45 @@ moon install all -y   # every bundle, without asking
 ```
 
 Accounts created before bundles existed keep the apps they already had.
+
+## Music and listening mode
+
+Local music lives in `~/Music` and plays with **rmpc** (a terminal client for
+MPD) at the normal system volume. `mpDris2` exposes it to Noctalia's media
+widget, so playback can be controlled there. **Plexamp** (from the `media`
+bundle) and **spotatui** play through PipeWire as usual.
+
+**spotatui**, a terminal Spotify client, is part of the image. For lossless
+playback it uses Spotify Soloist, which moonOS does not ship: you need
+Spotify Premium and your own API key. In spotatui open **Settings → Soloist
+Path → Download from Spotify**, choose `soloist` as the playback engine, and
+save your key. Soloist builds expire after 90 days; download a new one the
+same way. In Spotify set the volume to 100% and turn off normalisation,
+equalizer and crossfade.
+
+For a dedicated listening session, `moon listen start` lets one player use
+the USB DAC by itself and mutes every other app:
+
+- **rmpc** plays straight to the DAC through ALSA, bypassing PipeWire.
+- **Plexamp** and **spotatui** stay on PipeWire as the only app pointed at
+  the DAC. Set Plexamp's audio output to **Default**.
+
+The DAC is set to full volume for the session, so **turn its knob down before
+starting**, then use the knob. Other apps are silent until the session ends.
+Pause anything else that was using the DAC first; anything pinned to it gets
+a warning. `moon listen stop` — or quitting the player — restores the normal
+output and volume. A reboot, or closing the session's terminal, also ends the
+session.
+
+The headphones item in the bar, next to the playback widget, shows the
+session and opens the same menu on click: Start, Stop and the preset. Today
+only the **pure** preset (no processing) is available; EasyEffects presets
+are planned.
+
+`moon audio-direct on|off|status` is the manual version for MPD alone, and
+`moon listen preset` chooses the preset (`--current` shows the saved one).
+If EasyEffects is running, a session closes it and restarts it in the
+background afterwards.
 
 ## The terminal and the file manager
 
@@ -324,6 +365,9 @@ make sure the **Login** keyring is the default:
 | `moon chsh [shell]` | make zsh (or another shell) the login shell |
 | `moon flatpaks` | install the default Flatpaks now instead of at the next login |
 | `moon bundles`, `moon install <bundle>`, `moon remove <bundle>` | optional app bundles, see [App bundles](#app-bundles) |
+| `moon listen start`, `moon listen stop` | a listening session with sole use of the USB DAC, see [Music and listening mode](#music-and-listening-mode) |
+| `moon listen preset [name]` | choose the listening preset (`pure` today); `--current` shows the saved one |
+| `moon audio-direct on\|off\|status` | switch MPD alone between PipeWire and direct ALSA output |
 | `moon defaults` | drop your own default-application choices so the moonOS ones apply again |
 
 The recipes live in `/usr/share/moonos/just/` and run with

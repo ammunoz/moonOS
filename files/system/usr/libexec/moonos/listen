@@ -1,0 +1,323 @@
+#!/usr/bin/bash
+# Sole use of the USB DAC for one player. rmpc uses direct ALSA (or EasyEffects
+# with a preset); the other players stay on PipeWire, and the default output is
+# made a silent dummy sink so nothing else reaches the DAC.
+set -euo pipefail
+export LC_ALL=C.UTF-8
+dummy=moonos_dummy
+base="${XDG_STATE_HOME:-$HOME/.local/state}/moonos"
+state="$base/listen"            # non-empty only while something needs undoing
+presetfile="$base/listen-preset"
+pidfile="$XDG_RUNTIME_DIR/moonos-listen.pid"
+status="$XDG_RUNTIME_DIR/moonos-listen.status"
+lockfile="$XDG_RUNTIME_DIR/moonos-listen.lock"
+plexamp=com.plexamp.Plexamp
+ee=com.github.wwmm.easyeffects
+eedir="$HOME/.var/app/$ee"
+direct=(just --justfile /usr/share/moonos/just/moon.just audio-direct)
+mkdir -p "$state"
+
+say() { echo "$*" >&2; }
+die() { say "$*"; exit 1; }
+warn() { say "WARNING: $*"; notify-send "moon listen" "$*" 2>/dev/null || true; }
+retry() { for _ in {1..20}; do "$@" >/dev/null 2>&1 && return 0; sleep 0.5; done; return 1; }
+running() { flatpak ps --columns=application 2>/dev/null | grep -qx "$1"; }
+stopped() { ! running "$1"; }
+# one setup or teardown at a time; long-lived children get 9>&- so they never hold it
+holding=0
+lock() { exec 9>"$lockfile"; flock -w 60 9 || die "Another 'moon listen' is still working."; holding=1; }
+unlock() { exec 9>&-; holding=0; }
+sinks() { pactl -f json list sinks; }
+sink_field() { sinks | jq -r --arg n "$1" ".[] | select(.name == \$n) | $2"; }
+sink_exists() { pactl list short sinks | awk '{print $2}' | grep -qx "$1"; }
+
+players() {
+    if command -v rmpc >/dev/null; then echo rmpc; fi
+    if flatpak info "$plexamp" >/dev/null 2>&1; then echo plexamp; fi
+    if command -v spotatui >/dev/null; then echo spotatui; fi
+}
+presets() {
+    echo pure
+    # EasyEffects presets are held back until the hardware test in the plan
+    # passes; they would list $eedir/data/easyeffects/output/*.json here.
+}
+current_preset() { cat "$presetfile" 2>/dev/null || echo pure; }
+
+kill_players() {
+    pkill -u "$UID" -x rmpc || true
+    pkill -u "$UID" -x spotatui || true
+    pkill -u "$UID" -x soloist || true
+    flatpak kill "$plexamp" 2>/dev/null || true
+}
+
+# the user's own EasyEffects, if running, is closed and brought back afterwards
+quit_ee() {
+    running "$ee" || return 0
+    : >"$state/ee-was-running"
+    flatpak run "$ee" -q >/dev/null 2>&1 || true
+    retry stopped "$ee" || flatpak kill "$ee" || true
+}
+
+# EasyEffects with a private config: it outputs to a fixed device and only
+# processes streams sent to its sink, so the user's own settings stay untouched
+ee_run() {
+    flatpak run --command=env "$ee" "XDG_CONFIG_HOME=$eedir/config/moonos-ee" \
+        "XDG_DATA_HOME=$eedir/data/moonos-ee" easyeffects "$@"
+}
+start_eq() {
+    local dac="$1" preset="$2" cfg="$eedir/config/moonos-ee/easyeffects/db"
+    local data="$eedir/data/moonos-ee/easyeffects" d
+    mkdir -p "$cfg" "$data"
+    for d in output irs rnnoise; do
+        mkdir -p "$eedir/data/easyeffects/$d"
+        ln -sfn "$eedir/data/easyeffects/$d" "$data/$d"
+    done
+    printf '%s\n' '[StreamOutputs]' 'useDefaultOutputDevice=false' "outputDevice=$dac" 'blocklist=' \
+        '' '[EffectsPipelines]' 'processAllOutputs=false' 'bypass=false' \
+        '' '[Presets]' 'ignorePresetBlocklist=true' \
+        '' '[Window]' 'enableServiceMode=true' 'noWindowAfterStarting=true' >"$cfg/easyeffectsrc"
+    : >"$state/ee"
+    ee_run --service-mode --hide-window >/dev/null 2>&1 9>&- &
+    retry sink_exists easyeffects_sink || die "EasyEffects did not start."
+    ee_run -l "$preset"
+}
+
+mpd_normal() {
+    mpc -q pause >/dev/null 2>&1 || true
+    mpc -q disable Direct >/dev/null 2>&1 || true
+    mpc -q disable EQ >/dev/null 2>&1 || true
+    mpc -q enable PipeWire >/dev/null 2>&1 || true
+}
+
+# safe to repeat; each saved value is kept until it has really been restored
+restore() {
+    local mode="${1:-}" sink vol prev m
+    mpd_normal
+    if [[ -f "$state/ee" ]]; then
+        flatpak kill "$ee" 2>/dev/null || true
+        rm -f "$state/ee"
+    fi
+    if [[ -f "$state/volume" ]]; then
+        read -r sink vol <"$state/volume"
+        if retry pactl set-sink-volume "$sink" "$vol"; then rm -f "$state/volume"
+        else warn "DAC volume not restored. Turn its knob down, then run 'moon listen stop' with it connected."; fi
+    fi
+    if [[ -f "$state/default" ]]; then
+        prev="$(cat "$state/default")"
+        if [[ -z "$prev" ]]; then
+            pw-metadata -n default -d 0 default.configured.audio.sink >/dev/null 2>&1 || true
+            rm -f "$state/default"
+        elif retry pactl set-default-sink "$prev"; then rm -f "$state/default"
+        else warn "Could not restore the default output $prev."; fi
+    fi
+    pactl list short modules | awk -v s="sink_name=$dummy" 'index($0, s) {print $1}' |
+        while read -r m; do pactl unload-module "$m" || true; done
+    if [[ -f "$state/ee-was-running" ]]; then
+        # not at login: only the user's own autostart decides what runs then
+        [[ "$mode" == login ]] || setsid -f flatpak run "$ee" --service-mode --hide-window >/dev/null 2>&1 9>&-
+        rm -f "$state/ee-was-running"
+    fi
+    rm -f "$status"
+}
+
+session_pid() {
+    local p
+    p="$(cat "$pidfile" 2>/dev/null || true)"
+    [[ -n "$p" && "$p" != "$$" ]] && grep -qa 'moonos/listen' "/proc/$p/cmdline" 2>/dev/null && echo "$p"
+}
+gone() { [[ ! -e "/proc/$1" ]]; }
+stop_previous() {
+    local old
+    old="$(session_pid || true)"
+    # bash runs a trap only once its foreground child exits, so signal first,
+    # then end the player
+    [[ -z "$old" ]] || kill "$old" 2>/dev/null || true
+    kill_players
+    if [[ -n "$old" ]] && ! retry gone "$old"; then
+        pkill -TERM -P "$old" || true
+        # restore anyway: a stuck process must not leave audio muted
+        retry gone "$old" || warn "The previous session (PID $old) did not stop."
+    fi
+    restore
+}
+
+player=""
+case "${1:-}" in
+players) players; exit 0 ;;
+presets) presets; exit 0 ;;
+preset)
+    case "${2:-}" in
+    --current) current_preset; exit 0 ;;
+    "") mapfile -t list < <(presets); PS3="Preset: "; name=""
+        select name in "${list[@]}"; do [[ -n "$name" ]] && break; done ;;
+    *) name="$2" ;;
+    esac
+    [[ -n "$name" ]] && presets | grep -qxF -- "$name" || die "No such preset."
+    printf '%s\n' "$name" >"$presetfile"
+    exit 0 ;;
+stop)
+    # with no session, leave the user's players alone
+    lock
+    if [[ -e "$pidfile" ]] || compgen -G "$state/*" >/dev/null; then
+        stop_previous
+        rm -f "$pidfile"
+    fi
+    say "Listening session stopped."
+    exit 0 ;;
+reset)
+    # login: undo a session from before the restart without touching players
+    lock
+    [[ -n "$(session_pid || true)" ]] || { restore login; rm -f "$pidfile"; }
+    exit 0 ;;
+start) [[ "${2:-}" != --player ]] || player="${3:-}" ;;
+*) die "Use: moon listen start|stop|preset" ;;
+esac
+
+preset="$(current_preset)"
+presets | grep -qxF -- "$preset" || die "Preset '$preset' is gone. Run 'moon listen preset'."
+mapfile -t choices < <(players)
+[[ ${#choices[@]} -gt 0 ]] || die "No supported player is installed."
+if [[ -z "$player" ]]; then
+    PS3="Player: "
+    select player in "${choices[@]}"; do [[ -n "$player" ]] && break; done
+fi
+[[ -n "$player" && " ${choices[*]} " == *" $player "* ]] || die "No such player."
+
+mapfile -t dacs < <(pactl list short sinks | awk '$2 ~ /^alsa_output\.usb-/ {print $2}')
+[[ ${#dacs[@]} -gt 0 ]] || die "No USB DAC found."
+dac="${dacs[0]}"
+if [[ ${#dacs[@]} -gt 1 ]]; then
+    PS3="DAC: "; dac=""
+    select dac in "${dacs[@]}"; do [[ -n "$dac" ]] && break; done
+    [[ -n "$dac" ]] || exit 0
+fi
+
+say "This closes running rmpc, Plexamp and spotatui, and mutes other apps."
+say "The DAC goes to full volume: TURN ITS KNOB ALL THE WAY DOWN first."
+[[ "$player" != plexamp ]] || say "In Plexamp, the audio output must be 'Default'."
+read -r -p "Continue? [y/N] " answer
+[[ "$answer" == [yY]* ]] || exit 0
+
+lock
+stop_previous
+echo "$$" >"$pidfile"
+watcher=""
+finish() {
+    [[ -z "$watcher" ]] || kill "$watcher" 2>/dev/null || true
+    # if 'stop' or a new 'start' holds the lock, it does the cleanup
+    if [[ "$holding" == 0 ]]; then
+        exec 9>>"$lockfile"
+        flock -n 9 || return 0
+    fi
+    kill_players
+    restore
+    rm -f "$pidfile"
+}
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+printf '%s\t%s\n' "$player" "$preset" >"$status"
+
+quit_ee
+# an empty file means no default was chosen by hand
+pw-metadata -n default 0 default.configured.audio.sink |
+    sed -n "s/.*value:'{.*\"name\": *\"\([^\"]*\)\".*/\1/p" >"$state/default"
+[[ "$(cat "$state/default")" != "$dummy" ]] || : >"$state/default"
+pactl load-module module-null-sink "sink_name=$dummy" sink_properties=device.description=Muted >/dev/null
+pactl set-default-sink "$dummy"
+[[ "$(pactl get-default-sink)" == "$dummy" ]] || die "Could not redirect audio to the dummy output."
+
+# the Noctalia slider now moves the dummy, so the DAC knob is the one volume
+# control in every mode; put the level back afterwards
+vol="$(pactl get-sink-volume "$dac" | grep -om1 '[0-9]*%' | head -n1)" || die "Could not read the DAC volume."
+printf '%s %s\n' "$dac" "$vol" >"$state/volume"
+pactl set-sink-volume "$dac" 100%
+
+target="$dac"
+if [[ "$preset" != pure ]]; then
+    start_eq "$dac" "$preset"
+    target=easyeffects_sink
+fi
+
+# other apps still playing into the DAC or the EQ. In an rmpc session, MPD is
+# the player itself
+own=""
+[[ "$player" != rmpc ]] || own=mpd
+others() {
+    local ids
+    ids="$(sinks | jq -c --arg a "$dac" --arg b "$target" '[.[] | select(.name == $a or .name == $b) | .index]')"
+    pactl -f json list sink-inputs | jq -r --argjson s "$ids" --arg own "$own" \
+        '.[] | select(.sink as $i | $s | index($i)) | select(.properties["moonos.listen"] == null and .properties["application.process.binary"] != $own) | .properties["application.name"] // "unknown app"' |
+        sort -u | paste -sd, -
+}
+sleep 2
+stuck="$(others)"
+[[ -z "$stuck" ]] || warn "Pinned to the DAC: $stuck. Move them to another output."
+
+if [[ "$player" == rmpc ]]; then
+    if [[ "$preset" == pure ]]; then
+        "${direct[@]}" on "$(sink_field "$dac" '.properties["alsa.card"]')"
+    else
+        systemctl --user start mpd.service
+        retry mpc -q status || die "MPD is not answering."
+        mpc -q disable PipeWire >/dev/null
+        mpc -q enable EQ >/dev/null
+        mpc outputs | grep -q '(EQ) is enabled' || die "Your MPD config has no 'EQ' output."
+    fi
+    unlock
+    rmpc
+    exit 0
+fi
+
+if [[ "$preset" == pure ]]; then
+    # an idle (suspended) DAC can take the new stream's sample rate
+    for _ in {1..30}; do [[ "$(sink_field "$dac" .state)" == SUSPENDED ]] && break; sleep 0.5; done
+fi
+
+# the player's process names, to catch a stream of its that lost the mark and
+# followed the default into the muted output. An ALSA app such as spotatui
+# reports no binary, only the name "PipeWire ALSA [spotatui]"
+if [[ "$player" == plexamp ]]; then binaries='plexamp'; else binaries='(^|\[)(spotatui|soloist)(\]|$)'; fi
+
+# the player's streams must land on the target, or the session ends
+watch_streams() {
+    local warned="" muted_warned="" id dummy_id wrong muted names
+    while sleep 2; do
+        # the session was killed or replaced: never act on someone else's players
+        [[ "$(cat "$pidfile" 2>/dev/null)" == "$$" ]] || return 0
+        id="$(sink_field "$target" .index)"
+        if [[ -z "$id" ]]; then warn "The output disappeared. Ending the session."; kill_players; return; fi
+        wrong="$(pactl -f json list sink-inputs | jq --argjson s "$id" \
+            '[.[] | select(.properties["moonos.listen"] != null and .sink != $s)] | length')"
+        if [[ "$wrong" != 0 ]]; then warn "$player did not reach the DAC. Ending the session."; kill_players; return; fi
+        dummy_id="$(sink_field "$dummy" .index)"
+        muted="$(pactl -f json list sink-inputs | jq --argjson d "${dummy_id:--1}" --arg re "$binaries" \
+            '[.[] | select(.sink == $d and ([.properties["application.process.binary"], .properties["application.name"]] | any((. // "") | test($re; "i"))))] | length')"
+        if [[ "$muted" != 0 && -z "$muted_warned" ]]; then
+            warn "$player is playing into the muted output, not the DAC. Run 'moon listen stop'."
+            muted_warned=1
+        fi
+        names="$(others)"
+        if [[ -n "$names" && "$names" != "$warned" ]]; then warn "Also playing into the DAC: $names"; warned="$names"; fi
+    done
+}
+unlock
+watch_streams &
+watcher=$!
+
+# mark our streams, and keep WirePlumber from remembering this target or volume
+env=(
+    "PULSE_SINK=$target"
+    "PULSE_PROP=moonos.listen=1 state.restore-target=false state.restore-props=false"
+    "PIPEWIRE_NODE=$target"
+    "PIPEWIRE_PROPS={ moonos.listen = 1 state.restore-target = false state.restore-props = false }"
+)
+say "Set the volume inside $player to 100%. 'moon listen stop' ends the session."
+if [[ "$player" == plexamp ]]; then
+    flatpak run "${env[@]/#/--env=}" "$plexamp" || true
+    # it may stay in the tray or return early
+    while running "$plexamp"; do sleep 2; done
+else
+    env "${env[@]}" spotatui || true
+fi

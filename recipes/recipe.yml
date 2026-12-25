@@ -140,6 +140,25 @@ modules:
         # mixer for per-application routing and device selection; the shell only
         # controls the master output and the microphone volume
         - pavucontrol
+        # PipeWire and WirePlumber arrive transitively via the base image; listed
+        # here because the audio defaults below and 'moon listen' depend on them
+        - pipewire
+        - pipewire-alsa
+        - pipewire-pulseaudio
+        - wireplumber
+        # pactl, which 'moon listen' and 'moon audio-direct' use to inspect and
+        # route outputs
+        - pulseaudio-utils
+        # terminal music player: MPD plays, rmpc is its TUI (from Terra), mpc
+        # switches MPD's output from the audio recipes
+        - mpd
+        - mpc
+        - rmpc
+        # exposes MPD over MPRIS for Noctalia's media controls
+        - mpdris2
+        # OpenSSL 3 for the spotatui release binary the script module below
+        # installs; the base image's own OpenSSL is 4
+        - openssl3-libs
         # power profiles: tuned-ppd provides org.freedesktop.UPower.
         # PowerProfiles, which the shell's power-profile widget talks to,
         # on top of tuned
@@ -258,6 +277,23 @@ modules:
       - test -r /usr/share/zsh-autocomplete/z-async/z-async || ! grep -qs '~autocomplete/z-async' /usr/share/zsh-autocomplete/Functions/Init/.autocomplete__async || echo "WARNING - zsh-autocomplete has no z-async helper, type-ahead completion is off in this build"
       # the Terra starship package ships no shell completions
       - mkdir -p /usr/share/zsh/site-functions && starship completions zsh > /usr/share/zsh/site-functions/_starship
+      # the audio defaults and the commands that depend on them. The user units
+      # under files/systemd are checked by the systemd module, which runs later
+      - test -f /usr/share/pipewire/pipewire.conf.d/90-moonos-audio-clock.conf
+      - test -f /usr/share/pipewire/client.conf.d/90-moonos-resample.conf
+      - test -f /usr/share/pipewire/pipewire-pulse.conf.d/90-moonos-resample.conf
+      - test -x /usr/libexec/moonos/mpd-user
+      - test -f /usr/share/moonos/mpd/mpd.conf
+      - grep -q '^ExecStart=/usr/bin/mpd --systemd' /usr/lib/systemd/user/mpd.service
+      - test -f /usr/lib/systemd/user/mpDris2.service
+      - test -x /usr/libexec/moonos/listen
+      - test -f /usr/share/moonos/noctalia-plugins/listen/plugin.toml
+      # /etc/xdg/noctalia is only read from 5.8.0, and Noctalia rejects a
+      # plugin whose API level it does not know
+      - printf '5.8.0\n%s\n' "$(rpm -q --qf '%{VERSION}' noctalia)" | sort -VC
+      # moon has to parse with the audio recipes imported
+      - just --justfile /usr/share/moonos/just/moon.just --summary | grep -qw audio-direct
+      - just --justfile /usr/share/moonos/just/moon.just --summary | grep -qw listen
 
   - type: systemd
     system:
@@ -274,6 +310,11 @@ modules:
       enabled:
         # tells the user when an update is staged and a reboot applies it
         - moonos-update-notify.timer
+        # MPD with rmpc, and its MPRIS bridge for Noctalia's media widget
+        - mpd.service
+        - mpDris2.service
+        # a listening session does not survive a reboot
+        - moonos-listen-reset.service
 
   # Fonts. The base image ships the default font set; these are the moonOS
   # families. Mona Sans is the interface font. Commit Mono is a Nerd Font
@@ -330,6 +371,26 @@ modules:
       - rm -f /etc/dconf/db/local
       - dconf update
       - test -s /etc/dconf/db/local
+
+  # spotatui, the terminal Spotify client. It has no RPM and is not on Flathub,
+  # so the pinned release binary goes into the image, where it updates and
+  # rolls back with everything else. Bump version and hash together; the
+  # license in files/system/usr/share/licenses/spotatui goes with it.
+  - type: script
+    snippets:
+      - |
+        set -eu
+        ver=v0.50.0
+        tmp=$(mktemp -d)
+        cd "$tmp"
+        curl -fsSLO "https://github.com/LargeModGames/spotatui/releases/download/$ver/spotatui-linux-x86_64.tar.gz"
+        echo "8a287f83196dad21dd502381ac21f96c3d66f6f4831badf95d9479dc35e7456d  spotatui-linux-x86_64.tar.gz" | sha256sum -c -
+        tar -xzf spotatui-linux-x86_64.tar.gz spotatui
+        install -m755 spotatui /usr/bin/spotatui
+        # a library the image lacks fails the build here, not on someone's machine
+        HOME="$tmp" spotatui --version
+        cd /
+        rm -rf "$tmp"
 
   - type: default-flatpaks
     configurations:

@@ -1,0 +1,12 @@
+[Unit]
+Description=Undo a listening session left over from before a restart
+ConditionDirectoryNotEmpty=%S/moonos/listen
+Wants=pipewire-pulse.service wireplumber.service
+After=pipewire-pulse.service wireplumber.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/moonos/listen reset
+
+[Install]
+WantedBy=default.target

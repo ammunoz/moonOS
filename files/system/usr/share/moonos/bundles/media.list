@@ -1,3 +1,4 @@
-# Recording, streaming and music.
+# Recording, streaming, music and audio effects.
 com.obsproject.Studio
-com.spotify.Client
+com.plexamp.Plexamp
+com.github.wwmm.easyeffects

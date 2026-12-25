@@ -1,0 +1,15 @@
+id         = "moonos/listen"
+name       = "Listening mode"
+version    = "1.0.0"
+# API 24: argument-array noctalia.runAsync and function callbacks in ui.* props
+plugin_api = 24
+
+[[widget]]
+id    = "indicator"
+entry = "widget.luau"
+
+[[panel]]
+id     = "menu"
+entry  = "panel.luau"
+width  = 280
+height = 360

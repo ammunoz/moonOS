@@ -15,3 +15,41 @@ enable_ddcutil = true
 # appear.
 [shell]
 polkit_agent = true
+
+# The "Listening mode" plugin for `moon listen`, shipped in the image. Any
+# plugins source here replaces the built-in ones, so official and community
+# are listed as well; a user who sets [plugins] enabled replaces the list.
+[plugins]
+enabled = ["moonos/listen"]
+
+[[plugins.source]]
+name     = "official"
+kind     = "git"
+location = "https://github.com/noctalia-dev/official-plugins"
+enabled  = true
+
+[[plugins.source]]
+name     = "community"
+kind     = "git"
+location = "https://github.com/noctalia-dev/community-plugins"
+enabled  = true
+
+[[plugins.source]]
+name     = "moonos"
+kind     = "path"
+location = "/usr/share/moonos/noctalia-plugins"
+enabled  = true
+
+# The indicator sits in the playback capsule, after the track.
+[widget.listen]
+type = "moonos/listen:indicator"
+
+# Noctalia's default end lane with media grouped with the indicator. This
+# pins the lane: widgets Noctalia adds to its default later appear here only
+# after moonOS updates this list. The user's own bar settings still win.
+[bar.default]
+end = ["group:media_group", "tray", "notifications", "clipboard", "network", "bluetooth", "volume", "brightness", "battery", "control-center", "session"]
+
+[[bar.default.capsule_group]]
+id      = "media_group"
+members = ["media", "listen"]
