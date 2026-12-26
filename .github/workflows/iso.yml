@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       # pinned by digest; Renovate updates it
-      image: registry.fedoraproject.org/fedora:latest@sha256:e61010c2e5b14f0805903f20f7f91d336c1a9fd9ecd064b9bc0821a4f2e968e3
+      image: registry.fedoraproject.org/fedora:latest@sha256:e8f557c53f9cf21c1d1ee7a48630a1ab719ce43e3d3685b3c09ece33954eae8e
       # mkksiso rebuilds the UEFI boot image with mkefiboot, which attaches a
       # loop device; an unprivileged container has none. This job holds no
       # secrets and cannot write to the repository; signing and publishing
