@@ -122,7 +122,7 @@ jobs:
 
       # the build is fully handled by the reusable github action
       - name: Build Custom Image
-        uses: blue-build/github-action@c295af864f2802fc6aea227507af43d35823db81 # v1.13
+        uses: blue-build/github-action@3a328f18d881fbaeacabc338776775a6c12057a8 # v1.15
         with:
           # the repository is already checked out above
           skip_checkout: true
