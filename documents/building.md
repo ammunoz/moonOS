@@ -8,12 +8,15 @@ dispatches all trigger a build.
 Two jobs are defined:
 
 - **Validate Recipe** runs `bluebuild validate recipes/recipe.yml`, which
-  checks the recipe against the published JSON schema. It runs on every
-  trigger, the daily schedule included, in parallel with the build rather
-  than in front of it.
-- **Build Custom Image** first checks that the base image and the
-  kernel-module bundle are built for the same kernel, then builds the image
-  and pushes it.
+  checks the recipe against the published JSON schema. The same job also
+  checks the app bundles, runs the resolver's unit tests, checks the kernel
+  module script's syntax and audits the workflows. It runs on every trigger,
+  the daily schedule included, in parallel with the build rather than in
+  front of it.
+- **Build Custom Image** first runs `scripts/resolve-base.py --write` to pick
+  the newest base image whose kernel has a matching kernel-module bundle —
+  `latest`, or a recent dated tag at most 7 days old — then builds the image
+  and pushes it. If no recent base matches, the build fails before it starts.
 
 The workflow lives in
 [`.github/workflows/build.yml`](../.github/workflows/build.yml). A push to
@@ -34,7 +37,9 @@ repository owner and the name comes from the recipe. The push itself uses
 `GITHUB_TOKEN`, so it needs no secret of its own.
 
 The private key is never committed — `.gitignore` excludes `cosign.key` and
-`cosign.private`.
+`cosign.private`. It signs the moonOS image; the kernel-module bundle is
+verified separately with Universal Blue's key in
+[`modules/kernel-modules/cosign.pub`](../modules/kernel-modules/cosign.pub).
 
 ## Published tags
 
@@ -100,17 +105,29 @@ See the [BlueBuild local build guide](https://blue-build.org/how-to/local/).
 A local build does not push; add `--push` plus `--registry`/`--username`/
 `--password` to publish.
 
-The kernel check can be run on its own at any time:
+Before a local build, run the resolver to see which base image it picks:
 
 ```bash
-python3 scripts/check-akmods-kernel.py
+python3 scripts/resolve-base.py
 ```
 
-See [kernel-modules.md](kernel-modules.md) for what it compares and why the
-build stops on a mismatch.
+Without `--write` it only reports. If it reports a fallback, run it with
+`--write`, build, then restore the recipe:
+
+```bash
+python3 scripts/resolve-base.py --write
+bluebuild build -v recipes/recipe.yml
+git restore recipes/recipe.yml
+```
+
+`git restore` discards any other uncommitted edits to that file. Never commit
+a dated tag: the recipe stays on `image-version: latest`.
+
+See [kernel-modules.md](kernel-modules.md) for how the base is chosen and why
+the build stops without a matching bundle.
 
 ## See also
 
-- [kernel-modules.md](kernel-modules.md) — the kernel-match check in detail
+- [kernel-modules.md](kernel-modules.md) — the resolver and the kernel-match check in detail
 - [image-composition.md](image-composition.md) — what goes into the image
 - [upstream-template.md](upstream-template.md) — syncing with the upstream template

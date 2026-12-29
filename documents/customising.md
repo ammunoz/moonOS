@@ -12,11 +12,11 @@ are caught before a build starts.
   `system` scope (for every user) and `user` scope (for each user, on their
   first login). Every ID is checked against Flathub when the build runs.
 - **Files and scripts**: see [`files/README.md`](../files/README.md).
-- **Base image**: the recipe uses `image-version: latest`, which follows
-  the current Fedora release. `image-version` also accepts a Fedora major
-  version (e.g. `45`), but a pinned version tag stops being rebuilt once
-  BlueBuild moves on to the next release; the base then falls behind
-  Universal Blue's kernel modules and the kernel-match check fails.
+- **Base image**: leave `image-version` on `latest`, which follows the
+  current Fedora release. When `latest` has no kernel module bundle yet, CI
+  swaps in a recent dated tag in its own workspace before building; the
+  committed recipe stays on `latest`. A pinned tag makes the resolver stop
+  with an error, because it only starts from `latest`.
 
 Where the packages in those lists come from is covered in
 [image-composition.md](image-composition.md).
