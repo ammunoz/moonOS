@@ -3,8 +3,9 @@ on:
   schedule:
     - cron:
         "00 08 * * *" # build every day at 08:00 UTC
-        # (a couple of hours after Universal Blue's daily images start
-        # building, so their base image and akmods bundle have settled)
+        # (a few hours after Universal Blue's daily akmods build, so a new
+        # kernel's module bundle is usually there; when it is not, the build
+        # falls back to a recent base image)
   push:
     branches:
       - main # only the release path; PR branches are covered by pull_request
@@ -23,8 +24,8 @@ jobs:
   lint:
     name: Validate Recipe
     runs-on: ubuntu-latest
-    # the daily build validates too: with image-version: latest it is the
-    # build that first meets a new Fedora release
+    # the daily build validates too, so a change to the published schema
+    # shows up without waiting for a push
     permissions:
       contents: read
     steps:
@@ -49,6 +50,9 @@ jobs:
       # Flatpaks, or `moon remove` would take away apps another list wants
       - name: Check app bundles
         run: python3 scripts/check-bundles.py
+
+      - name: Test the base image resolver
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
       # static analysis of the workflows themselves (permissions, pinning,
       # injection); --offline keeps it to the checked-out files
@@ -85,21 +89,21 @@ jobs:
           # !! Add your recipes here
           - recipe.yml
     steps:
-      # the kernel check reads the recipe and the helper script, so the
+      # the resolver reads and edits the recipe in place, so the
       # repository has to be in the workspace before the first step
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # the kernel modules moonOS ships are prebuilt for one exact kernel.
-      # When the base image and Universal Blue's bundle are on different
-      # kernels the modules cannot be installed, so stop here rather than
-      # publish an image that is missing them. A mismatch is expected for a
-      # day or so after a new Fedora release or kernel, until Universal Blue
-      # rebuilds the bundle.
-      - name: Check the kernel matches the akmods bundle
-        run: python3 scripts/check-akmods-kernel.py
+      # the kernel modules moonOS ships are prebuilt for one exact kernel,
+      # and Universal Blue can take a few days to publish them for a new one.
+      # Pick the newest base image that has them: latest, or else a dated tag
+      # at most 7 days old, with a warning. The build fails past that. The
+      # new image-version is only written to this runner's workspace; the
+      # committed recipe stays on latest.
+      - name: Pick a base image with matching kernel modules
+        run: python3 scripts/resolve-base.py --write
 
       # the package diff in the job summary compares against the image that
       # was :latest before this build pushed a new one
