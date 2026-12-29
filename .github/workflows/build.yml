@@ -54,6 +54,9 @@ jobs:
       - name: Test the base image resolver
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
+      - name: Check the kernel module script's syntax
+        run: bash -n modules/kernel-modules/kernel-modules.sh
+
       # static analysis of the workflows themselves (permissions, pinning,
       # injection); --offline keeps it to the checked-out files
       - name: Audit the workflows

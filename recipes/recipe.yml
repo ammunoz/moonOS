@@ -6,35 +6,29 @@ name: moonos
 description: moonOS - Noctalia Shell on the Umbriel compositor, a custom Fedora Atomic desktop.
 
 # the base image to build on top of (FROM) and the version tag to use.
-# "latest" tracks BlueBuild's build of the current Fedora release. The
-# Fedora version, the akmods bundle (main-<version>) and %OS_VERSION% are all
-# read from the base image, so nothing in this repository names a release.
+# "latest" tracks BlueBuild's build of the current Fedora release and is the
+# committed starting point. CI's resolver may swap in a recent dated tag when
+# latest has no kernel module bundle yet; never commit that swap. The Fedora
+# version, the bundle tag and %OS_VERSION% are all read from the base image,
+# so nothing in this repository names a release.
 base-image: ghcr.io/blue-build/base-images/fedora-base
 image-version: latest
 
 # module configuration, executed in order
 modules:
-  # Kernel modules. The akmods module type makes BlueBuild stage Universal
-  # Blue's prebuilt module bundle for the kernel of our base image, and
-  # "source: local" makes it run modules/akmods/akmods.sh instead of the
-  # built-in script.
+  # Kernel modules. "source: local" makes BlueBuild run
+  # modules/kernel-modules/kernel-modules.sh, which downloads and
+  # signature-verifies the exact bundle for the base image's kernel itself.
   #
-  # The built-in script is the one BlueBuild documents at
-  # blue-build.org/reference/modules/akmods/: it takes an "install:" list,
-  # installs through rpm-ostree and detours via RPM Fusion, and never
-  # extracts the signing certificate from the bundle. Ours takes the
-  # packages out of the bundle and installs them with dnf5, which keeps RPM
-  # Fusion out of the image and lets it extract the certificate the Secure
-  # Boot flow needs. documents/kernel-modules.md has the full comparison.
+  # The type must stay "kernel-modules", not the built-in akmods type: that
+  # one would make BlueBuild stage the moving main-<major> bundle again and
+  # expect the built-in module's options ("install:" and "base:").
   #
-  # Because of "source: local" this entry is validated against the generic
-  # custom module schema, not the akmods one: the akmods schema requires
-  # "install:" and allows no other keys. Dropping "source: local" means
-  # adding "install:" as well, which switches the build over to the built-in
-  # script.
-  #
-  # "base" is the kernel flavour the bundle is built for. BlueBuild reads it
-  # when it stages the bundle, so it has to match the base image's kernel.
+  # The script behind that built-in type installs through rpm-ostree,
+  # detours via RPM Fusion, and never extracts the signing certificate from
+  # the bundle. Ours installs the packages with dnf5, which keeps RPM Fusion
+  # out of the image, and extracts the certificate the Secure Boot flow
+  # needs. documents/kernel-modules.md has the full comparison.
   #
   # This has to run before the dnf module. openrazer-daemon pulls in the
   # openrazer package, which needs something to provide openrazer-kmod.
@@ -42,9 +36,8 @@ modules:
   # akmod-openrazer, whose install script tries to compile the module and
   # fails as root. With the prebuilt module in place, dnf finds the
   # provider it needs and never pulls in the akmod package.
-  - type: akmods
+  - type: kernel-modules
     source: local
-    base: main
 
   - type: dnf
     repos:
@@ -131,7 +124,7 @@ modules:
         # FUSE 3 for AppImages. The base image already pulls this in
         # transitively, it is listed so that the image does not depend on that.
         - fuse3
-        # daemon for the openrazer kernel module installed by the akmods module
+        # daemon for the openrazer kernel module installed by the kernel-modules module
         - openrazer-daemon
         # enrols the kernel module signing key in the MOK on SecureBoot systems
         - mokutil
