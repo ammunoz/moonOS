@@ -46,7 +46,7 @@ release yet, so it will churn between builds.
 ```
 recipes/recipe.yml   the image definition — this is the main source of truth
 files/               build-time file drops and scripts
-modules/akmods/      the kernel module installer, a local BlueBuild module
+modules/kernel-modules/  the kernel module installer, a local BlueBuild module
 documents/           the contributor documentation
 .github/             CI workflow and Renovate config
 scripts/             CI helper scripts
@@ -59,7 +59,7 @@ The `files/` directory is documented in
 image, how the `files`, `script` and `systemd` modules read them, and what the
 `/etc` to `/usr/etc` split means on an ostree system.
 
-The kernel module installer in `modules/akmods/` is covered in
+The kernel module installer in `modules/kernel-modules/` is covered in
 [kernel-modules.md](kernel-modules.md).
 
 ## See also

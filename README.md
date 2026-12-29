@@ -292,11 +292,15 @@ base image, so the image needs neither a compiler nor `kernel-devel`.
 | `xpadneo` | Xbox One controllers over Bluetooth |
 | `v4l2loopback` | virtual cameras |
 | `openrazer` | Razer devices (with the daemon from Terra). Run `moon razer` to add your account to `plugdev`, which Razer devices need; log out and back in afterwards |
-| `wl` | Broadcom wireless cards. Off: commented out in `modules/akmods/akmods.sh`. Turning it on also needs NetworkManager's `wpa_supplicant` Wi-Fi backend, since iwd does not work with `wl` |
+| `wl` | Broadcom wireless cards. Off: commented out in `modules/kernel-modules/kernel-modules.sh`. Turning it on also needs NetworkManager's `wpa_supplicant` Wi-Fi backend, since iwd does not work with `wl` |
 
-The bundle is built for one kernel at a time, so the build checks that the
-base image and the bundle agree before it starts. If they disagree the build
-stops rather than publishing an image that is missing its modules.
+The bundle is built for one kernel at a time, so the modules are tied to the
+base image's kernel. The build picks the newest base image whose kernel has a
+matching bundle: `latest`, or else a recent dated image at most 7 days old.
+It verifies the bundle's signature before installing it, and after a new
+kernel or Fedora release the kernel can lag behind `latest` for a few days
+while Universal Blue rebuilds the bundle. If no matching base within those 7
+days exists, the build fails and the last good image stays current.
 
 ### Secure Boot
 
@@ -520,10 +524,11 @@ NetworkManager uses it for wired 802.1X.
   running kernel.
 - **The kernel modules need a matching kernel.** They are prebuilt for one
   kernel at a time, so they are tied to the base image's kernel. A rebase
-  brings the matching modules with it. When the base image and Universal
-  Blue's bundle are on different kernels — for a day or so after a new
-  kernel or Fedora release — the build refuses to publish, so the last good
-  image stays current until Universal Blue rebuilds the bundle.
+  brings the matching modules with it. When Universal Blue has not yet
+  rebuilt the bundle for a new kernel or Fedora release, the build falls back
+  to a recent dated base image up to 7 days old, so the kernel can lag behind
+  `latest` briefly. Past 7 days the build fails, and the last good image
+  stays current until Universal Blue rebuilds the bundle.
 - **Updates apply on the next reboot.** A new image is downloaded and
   staged in the background; a notification says when one is ready.
   Rebooting switches to it, and `rpm-ostree rollback` goes back.
