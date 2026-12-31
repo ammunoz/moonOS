@@ -88,7 +88,10 @@ KMODS=(
 # and so on.
 COMMON=(
 	"${BUNDLE}"/common/xone-kmod-common-*.rpm
-	"${BUNDLE}"/common/xpadneo-kmod-common-*.rpm
+	# xpadneo 0.10.6 renamed the userspace package from xpadneo-kmod-common
+	# to xpadneo (which still provides xpadneo-kmod-common); older bundles
+	# the resolver may fall back to still carry the old name.
+	"${BUNDLE}"/common/xpadneo-[k0-9]*.rpm
 	"${BUNDLE}"/common/v4l2loopback-*.rpm
 	"${BUNDLE}"/common/openrazer-*.rpm
 	# Broadcom wl: see the note in KMODS.
